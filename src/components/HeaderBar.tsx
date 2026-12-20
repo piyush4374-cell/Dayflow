@@ -35,11 +35,18 @@ export function HeaderBar({
   onSaveSchedule,
 }: HeaderBarProps) {
   const stepDays = planningMode === 'weekly' ? 7 : 1;
-  const pageTitle = activePage === 'overview' ? 'Overview' : 'Smart Planner';
+  const pageTitle =
+    activePage === 'overview'
+      ? 'Overview'
+      : activePage === 'my-day'
+        ? 'My Day'
+        : 'Smart Planner';
   const pageSubtitle =
     activePage === 'overview'
       ? 'Real-time study progress, deadlines, and daily snapshot'
-      : 'Deterministic automatic study scheduling · Three-column workspace';
+      : activePage === 'my-day'
+        ? 'Focused daily execution, tasks, timeline, and focus timer'
+        : 'Deterministic automatic study scheduling · Three-column workspace';
 
   return (
     <header className="sticky top-0 z-30 border-b border-[#E7E3DA] bg-[#FAF8F5]/90 backdrop-blur-md">

@@ -237,4 +237,29 @@ describe('DAYFLOW SQLite Persistence & API Integration', () => {
       db.close();
     }
   });
+
+  it('completes and reopens unscheduled tasks cleanly without duplicating task records', () => {
+    const db = new PlannerDatabase(':memory:');
+    try {
+      const task = db.createTask({
+        title: 'Standalone Task',
+        estimatedMinutes: 40,
+        priority: 'High',
+      });
+
+      db.setTaskCompletion(task.id, { date: '2026-12-20', completed: true });
+      let state = db.getBootstrapState();
+      expect(state.tasks).toHaveLength(1);
+      expect(state.activeSchedule.sessions.filter((s) => s.status === 'completed')).toHaveLength(1);
+      expect(state.completionHistory[0].action).toBe('completed');
+
+      db.setTaskCompletion(task.id, { date: '2026-12-20', completed: false });
+      state = db.getBootstrapState();
+      expect(state.tasks).toHaveLength(1);
+      expect(state.activeSchedule.sessions.filter((s) => s.status === 'completed')).toHaveLength(0);
+      expect(state.completionHistory[0].action).toBe('reopened');
+    } finally {
+      db.close();
+    }
+  });
 });

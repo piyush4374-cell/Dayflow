@@ -14,6 +14,7 @@ import type {
 } from '../shared/types';
 import { HeaderBar } from './components/HeaderBar';
 import { InsightsColumn } from './components/InsightsColumn';
+import { MyDayPage } from './components/MyDayPage';
 import { OverviewPage } from './components/OverviewPage';
 import { SessionEditorModal, type SessionModalState } from './components/SessionEditorModal';
 import { SidebarNav, type AppPage } from './components/SidebarNav';
@@ -22,8 +23,9 @@ import { TimetableCanvas, type TimetableView } from './components/TimetableCanva
 import { plannerApi } from './lib/api';
 
 function readInitialPage(): AppPage {
-  if (typeof window !== 'undefined' && window.location.hash === '#smart-planner') {
-    return 'smart-planner';
+  if (typeof window !== 'undefined') {
+    if (window.location.hash === '#smart-planner') return 'smart-planner';
+    if (window.location.hash === '#my-day') return 'my-day';
   }
   return 'overview';
 }
@@ -46,7 +48,7 @@ export function App() {
   const handleNavigate = useCallback((page: AppPage) => {
     setActivePage(page);
     if (typeof window !== 'undefined') {
-      window.location.hash = page === 'smart-planner' ? '#smart-planner' : '#overview';
+      window.location.hash = `#${page}`;
     }
   }, []);
 
@@ -191,6 +193,31 @@ export function App() {
 
   const handleDeleteCommitment = async (id: string) => {
     await runAction(() => plannerApi.deleteCommitment(id), 'Removed commitment.');
+  };
+
+  const handleToggleTaskComplete = async (taskId: string, completed: boolean) => {
+    if (!state) return;
+    await runAction(
+      () =>
+        plannerApi.setTaskCompletion(taskId, {
+          date: state.planningDate,
+          completed,
+        }),
+      completed ? 'Marked task completed.' : 'Reopened task.'
+    );
+  };
+
+  const handleRescheduleTaskFromMyDay = async (taskId: string, sessionId?: string) => {
+    if (!state) return;
+    await runAction(
+      () =>
+        plannerApi.rescheduleTask({
+          taskId,
+          sessionId,
+          date: state.planningDate,
+        }),
+      'Rescheduled task to next available slot.'
+    );
   };
 
   const handleToggleComplete = async (session: ScheduledSession) => {
@@ -436,6 +463,19 @@ export function App() {
             onLoadSampleData={handleLoadSampleData}
             onToggleComplete={handleToggleComplete}
           />
+        ) : activePage === 'my-day' ? (
+          <MyDayPage
+            state={state}
+            isBusy={isBusy}
+            onCreateTask={handleCreateTask}
+            onUpdateTask={handleUpdateTask}
+            onDeleteTask={handleDeleteTask}
+            onToggleTaskComplete={handleToggleTaskComplete}
+            onRescheduleTask={handleRescheduleTaskFromMyDay}
+            onRescheduleUnfinished={handleGenerate}
+            onEditSession={(session) => setModal({ mode: 'edit', session })}
+            onOpenSmartPlanner={() => handleNavigate('smart-planner')}
+          />
         ) : (
           /* Three-Column Soft Minimal DAYFLOW Smart Planner Workspace */
           <div className="mx-auto grid max-w-[1600px] grid-cols-1 gap-4 px-4 py-5 sm:px-6 xl:grid-cols-[300px_minmax(0,1fr)_292px] 2xl:grid-cols-[336px_minmax(0,1fr)_316px]">
@@ -541,6 +581,7 @@ export function App() {
             setIsBusy(false);
           }
         }}
+        onDeleteSession={handleDeleteSessionOnly}
       />
     </div>
   );

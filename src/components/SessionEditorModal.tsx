@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { CalendarClock, Sparkles, X } from 'lucide-react';
+import { CalendarClock, Sparkles, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { minutesToTime, timeToMinutes } from '../../shared/time';
 import type { ScheduledSession, StudyTask, UnscheduledTaskReason } from '../../shared/types';
@@ -31,6 +31,7 @@ interface SessionEditorModalProps {
     startTime?: string;
   }) => Promise<void>;
   onAutoReschedule: (taskId: string, sessionId?: string) => Promise<void>;
+  onDeleteSession?: (session: ScheduledSession) => Promise<void>;
 }
 
 export function SessionEditorModal({
@@ -41,6 +42,7 @@ export function SessionEditorModal({
   onSaveEdit,
   onAddUnscheduled,
   onAutoReschedule,
+  onDeleteSession,
 }: SessionEditorModalProps) {
   const [date, setDate] = useState(defaultDate);
   const [startTime, setStartTime] = useState('09:00');
@@ -253,17 +255,34 @@ export function SessionEditorModal({
               )}
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-                {(modal.mode === 'add-unscheduled' || modal.session.taskId) && (
-                  <button
-                    type="button"
-                    disabled={isBusy}
-                    onClick={handleAutoPlace}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50"
-                  >
-                    <Sparkles className="h-3.5 w-3.5" />
-                    <span>Auto-Find Open Slot</span>
-                  </button>
-                )}
+                <div className="flex items-center gap-1.5">
+                  {(modal.mode === 'add-unscheduled' || modal.session.taskId) && (
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={handleAutoPlace}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>Auto-Find Open Slot</span>
+                    </button>
+                  )}
+                  {modal.mode === 'edit' && onDeleteSession && (
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      aria-label="Delete session"
+                      onClick={async () => {
+                        await onDeleteSession(modal.session);
+                        onClose();
+                      }}
+                      className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-2 text-xs font-medium text-rose-700 transition hover:bg-rose-100 disabled:opacity-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>Delete</span>
+                    </button>
+                  )}
+                </div>
 
                 <div className="ml-auto flex items-center gap-2">
                   <button

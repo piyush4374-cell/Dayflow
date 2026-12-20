@@ -1,6 +1,6 @@
-import { CalendarCheck2, Database, LayoutDashboard, Sparkles } from 'lucide-react';
+import { CalendarCheck2, Database, LayoutDashboard, Sparkles, Sun } from 'lucide-react';
 
-export type AppPage = 'overview' | 'smart-planner';
+export type AppPage = 'overview' | 'my-day' | 'smart-planner';
 
 interface SidebarNavProps {
   activePage: AppPage;
@@ -20,6 +20,12 @@ const NAV_ITEMS: Array<{
     label: 'Overview',
     description: 'Live metrics & snapshot',
     Icon: LayoutDashboard,
+  },
+  {
+    id: 'my-day',
+    label: 'My Day',
+    description: 'Daily focus & tasks',
+    Icon: Sun,
   },
   {
     id: 'smart-planner',

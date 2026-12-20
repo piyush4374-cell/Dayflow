@@ -62,6 +62,16 @@ export const plannerApi = {
     });
   },
 
+  setTaskCompletion(
+    id: string,
+    params: { date: string; completed: boolean }
+  ): Promise<{ state: PlannerBootstrapState }> {
+    return requestJson(`/api/tasks/${encodeURIComponent(id)}/complete`, {
+      method: 'POST',
+      body: JSON.stringify(params),
+    });
+  },
+
   updateAvailability(
     weekday: Weekday,
     patch: Partial<Omit<WeekdayAvailability, 'weekday' | 'updatedAt'>>

@@ -559,6 +559,148 @@ export class PlannerDatabase {
     });
   }
 
+  setTaskCompletion(
+    taskId: string,
+    params: { date: string; completed: boolean }
+  ): SchedulePlan {
+    return this.inTransaction(() => {
+      const task = this.getTaskById(taskId);
+      if (!task) {
+        throw new Error(`Task not found: ${taskId}`);
+      }
+
+      const active = this.getSchedulePlan('active')!;
+      const taskSessions = active.sessions.filter(
+        (s) => s.kind === 'study' && s.taskId === task.id
+      );
+      const now = new Date().toISOString();
+
+      if (params.completed) {
+        const pendingOrSkipped = taskSessions.filter((s) => s.status !== 'completed');
+        if (pendingOrSkipped.length > 0) {
+          for (const s of pendingOrSkipped) {
+            this.db
+              .prepare(
+                "UPDATE scheduled_sessions SET status = 'completed', completed_at = ?, updated_at = ? WHERE id = ?"
+              )
+              .run(now, now, s.id);
+            this.db
+              .prepare(`
+                INSERT INTO completion_history (
+                  id, session_id, task_id, task_title, category, date, duration_minutes, action, recorded_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, 'completed', ?)
+              `)
+              .run(
+                `hist-${randomUUID()}`,
+                s.id,
+                task.id,
+                s.title,
+                s.category,
+                s.date,
+                s.durationMinutes,
+                now
+              );
+          }
+          const affectedDates = new Set(pendingOrSkipped.map((s) => s.date));
+          for (const d of affectedDates) {
+            this.pruneOrphanedBreaks(d);
+          }
+        } else if (taskSessions.length === 0) {
+          // Task was unscheduled — create a completed session record on params.date so
+          // progress tracking, Overview, Smart Planner, and completion_history stay exact
+          // without creating any duplicate task records.
+          const openSlot = findNextOpenSlotForTask({
+            task: { ...task, deadline: null },
+            startDate: params.date,
+            availability: this.listAvailability(),
+            commitments: this.listCommitments(),
+            existingSessions: active.sessions,
+            durationMinutes: task.estimatedMinutes,
+            searchDays: 1,
+          });
+          const startMin = openSlot ? timeToMinutes(openSlot.startTime) : 9 * 60;
+          const endMin = openSlot
+            ? timeToMinutes(openSlot.endTime)
+            : Math.min(23 * 60 + 59, startMin + task.estimatedMinutes);
+          const actualDuration = Math.max(1, endMin - startMin);
+          const sessionId = `sess-${task.id}-${params.date}-${randomUUID().slice(0, 8)}`;
+
+          this.db
+            .prepare(`
+              INSERT INTO scheduled_sessions (
+                id, schedule_id, task_id, kind, title, category, priority,
+                date, start_time, end_time, duration_minutes, status,
+                part_index, total_parts, matched_preferred_time, notes,
+                completed_at, created_at, updated_at
+              ) VALUES (?, 'active', ?, 'study', ?, ?, ?, ?, ?, ?, ?, 'completed', NULL, NULL, ?, ?, ?, ?, ?)
+            `)
+            .run(
+              sessionId,
+              task.id,
+              task.title,
+              task.category,
+              task.priority,
+              params.date,
+              minutesToTime(startMin),
+              minutesToTime(endMin),
+              actualDuration,
+              openSlot?.matchedPreferredTime ? 1 : 0,
+              task.description,
+              now,
+              now,
+              now
+            );
+
+          this.db
+            .prepare(`
+              INSERT INTO completion_history (
+                id, session_id, task_id, task_title, category, date, duration_minutes, action, recorded_at
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, 'completed', ?)
+            `)
+            .run(
+              `hist-${randomUUID()}`,
+              sessionId,
+              task.id,
+              task.title,
+              task.category,
+              params.date,
+              actualDuration,
+              now
+            );
+        }
+      } else {
+        const completedSessions = taskSessions.filter((s) => s.status === 'completed');
+        for (const s of completedSessions) {
+          this.db
+            .prepare(
+              "UPDATE scheduled_sessions SET status = 'planned', completed_at = NULL, updated_at = ? WHERE id = ?"
+            )
+            .run(now, s.id);
+          this.db
+            .prepare(`
+              INSERT INTO completion_history (
+                id, session_id, task_id, task_title, category, date, duration_minutes, action, recorded_at
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, 'reopened', ?)
+            `)
+            .run(
+              `hist-${randomUUID()}`,
+              s.id,
+              task.id,
+              s.title,
+              s.category,
+              s.date,
+              s.durationMinutes,
+              now
+            );
+        }
+      }
+
+      this.db.prepare("UPDATE schedules SET updated_at = ? WHERE id = 'active'").run(now);
+      this.refreshActiveUnscheduledReasons();
+      return this.getSchedulePlan('active')!;
+    });
+  }
+
   listAvailability(): WeekdayAvailability[] {
     const rows = this.db
       .prepare('SELECT * FROM availability_settings ORDER BY weekday ASC')

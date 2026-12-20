@@ -62,6 +62,21 @@ export function createPlannerApp(db: PlannerDatabase, staticDir?: string) {
     }
   });
 
+  app.post('/api/tasks/:id/complete', (req, res) => {
+    try {
+      const { date, completed } = (req.body ?? {}) as { date?: string; completed?: boolean };
+      const state = db.getBootstrapState();
+      db.setTaskCompletion(req.params.id, {
+        date: date ?? state.planningDate,
+        completed: completed !== false,
+      });
+      res.json({ state: db.getBootstrapState() });
+    } catch (error) {
+      const message = (error as Error).message;
+      res.status(message.includes('not found') ? 404 : 400).json({ error: message });
+    }
+  });
+
   app.put('/api/availability/:weekday', (req, res) => {
     try {
       const weekday = Number(req.params.weekday);
