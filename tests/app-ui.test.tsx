@@ -209,11 +209,11 @@ describe('DAYFLOW UI End-to-End Integration & Refresh Persistence', () => {
         expect(screen.getByTestId('myday-progress-percentage')).toHaveTextContent('100% complete');
       });
 
-      // Verify exact sync in Overview (same persisted task & completion history)
+      // Verify exact sync in Overview (Planned, Done, and Weekly Allocation bar)
       fireEvent.click(within(primaryNav).getByRole('button', { name: /Overview/i }));
       await waitFor(() => {
         expect(screen.getByText('100%')).toBeInTheDocument();
-        expect(screen.getAllByText('45m')).toHaveLength(2);
+        expect(screen.getAllByText('45m')).toHaveLength(3);
       });
 
       // Switch back to My Day and delete task

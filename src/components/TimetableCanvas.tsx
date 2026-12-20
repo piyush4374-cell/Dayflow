@@ -65,15 +65,15 @@ interface TimetableCanvasProps {
 const STATUS_BADGES: Record<ScheduledSession['status'], { label: string; className: string }> = {
   planned: {
     label: 'Planned',
-    className: 'bg-white/90 text-[#374151] border-[#DFDBD2]',
+    className: 'bg-[#152920]/85 text-[#C6D8CE] border-[rgba(110,220,160,0.16)]',
   },
   completed: {
     label: 'Completed',
-    className: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    className: 'bg-[#39E58C]/12 text-[#39E58C] border-[#39E58C]/25',
   },
   skipped: {
     label: 'Skipped',
-    className: 'bg-stone-100 text-stone-500 border-stone-200',
+    className: 'bg-[#152920] text-[#91A69A] border-[rgba(145,166,154,0.18)]',
   },
 };
 
@@ -112,11 +112,11 @@ export function TimetableCanvas({
           layout
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          className="flex items-center justify-between rounded-xl border border-dashed border-[#DED9CE] bg-[#FAF8F5] px-3.5 py-2 text-xs text-[#6B7280]"
+          className="flex items-center justify-between rounded-xl border border-dashed border-[rgba(110,220,160,0.16)] bg-[#0B1712] px-3.5 py-2 text-xs text-[#91A69A]"
         >
           <div className="flex items-center gap-2">
-            <Coffee className="h-3.5 w-3.5 text-emerald-600" />
-            <span className="font-medium text-[#525866]">{session.title}</span>
+            <Coffee className="h-3.5 w-3.5 text-[#39E58C]" />
+            <span className="font-medium text-[#91A69A]">{session.title}</span>
           </div>
           <span className="tabular-nums text-[11px]">
             {formatTimeDisplay(session.startTime)} – {formatTimeDisplay(session.endTime)} ·{' '}
@@ -133,20 +133,20 @@ export function TimetableCanvas({
           layout
           initial={{ opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex items-center justify-between rounded-xl border border-slate-200/90 bg-slate-50/90 px-3.5 py-2.5 text-xs"
+          className="flex items-center justify-between rounded-xl border border-[rgba(145,166,154,0.18)] bg-[#0B1712]/90 px-3.5 py-2.5 text-xs"
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-200/70 text-slate-600">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#152920] text-[#91A69A]">
               <Lock className="h-3.5 w-3.5" />
             </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <p className="truncate font-semibold text-slate-800">{session.title}</p>
-                <span className="rounded-md bg-slate-200/70 px-1.5 py-0.5 text-[10px] font-medium text-slate-700">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <p className="truncate font-semibold text-[#C6D8CE]">{session.title}</p>
+                <span className="shrink-0 whitespace-nowrap rounded-md bg-[#152920] px-1.5 py-0.5 text-[10px] font-medium text-[#C6D8CE]">
                   Fixed Commitment
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500 tabular-nums">
+              <p className="text-[11px] text-[#91A69A] tabular-nums">
                 {formatTimeDisplay(session.startTime)} – {formatTimeDisplay(session.endTime)} ·{' '}
                 {formatDuration(session.durationMinutes)}
               </p>
@@ -170,7 +170,7 @@ export function TimetableCanvas({
         animate={{ opacity: 1, y: 0 }}
         onClick={() => onSelectSession(session)}
         className={`group relative cursor-pointer overflow-hidden rounded-2xl border p-3.5 transition ${catStyle.cardBg} ${catStyle.cardBorder} ${
-          isSelected ? 'ring-2 ring-emerald-500/70 shadow-sm' : 'hover:shadow-xs'
+          isSelected ? 'ring-2 ring-[#39E58C]/200/70 shadow-sm' : 'hover:shadow-xs'
         } ${isSkipped ? 'opacity-65' : ''}`}
       >
         <div className={`absolute inset-y-0 left-0 w-1 ${catStyle.accentBar}`} />
@@ -187,34 +187,34 @@ export function TimetableCanvas({
                 }}
                 className={`rounded-full transition ${
                   isCompleted
-                    ? 'text-emerald-600'
-                    : 'text-[#8A909E] hover:text-emerald-600'
+                    ? 'text-[#39E58C]'
+                    : 'text-[#91A69A]/85 hover:text-[#39E58C]'
                 }`}
               >
                 <CheckCircle2 className="h-4 w-4" />
               </button>
 
               <h3
-                className={`font-display text-sm font-semibold text-[#17191C] ${
-                  isCompleted ? 'line-through decoration-emerald-600/60' : ''
+                className={`font-display text-sm font-semibold text-[#F0F7F2] ${
+                  isCompleted ? 'line-through decoration-[#39E58C]/60' : ''
                 }`}
               >
                 {session.title}
               </h3>
 
               {session.partIndex && session.totalParts && (
-                <span className="rounded-md bg-white/85 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800 ring-1 ring-emerald-200">
+                <span className="rounded-md bg-[#152920]/80 px-1.5 py-0.5 text-[10px] font-semibold text-[#8AF0BA] ring-1 ring-[#39E58C]/30">
                   Part {session.partIndex}/{session.totalParts}
                 </span>
               )}
             </div>
 
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
-              <span className="inline-flex items-center gap-1 font-medium text-[#374151] tabular-nums">
-                <Clock className="h-3 w-3 text-emerald-600" />
+              <span className="inline-flex items-center gap-1 font-medium text-[#C6D8CE] tabular-nums">
+                <Clock className="h-3 w-3 text-[#39E58C]" />
                 {formatTimeDisplay(session.startTime)} – {formatTimeDisplay(session.endTime)}
               </span>
-              <span className="rounded-md bg-white/80 px-1.5 py-0.5 font-semibold text-[#17191C] tabular-nums">
+              <span className="rounded-md bg-[#152920]/75 px-1.5 py-0.5 font-semibold text-[#F0F7F2] tabular-nums">
                 {formatDuration(session.durationMinutes)}
               </span>
               {session.priority && (
@@ -249,7 +249,7 @@ export function TimetableCanvas({
                 aria-label={`Move ${session.title} earlier`}
                 disabled={isBusy}
                 onClick={() => void onMoveSessionMinutes(session, -15)}
-                className="rounded-lg border border-[#E5E1D8] bg-white/90 p-1.5 text-[#525866] transition hover:border-emerald-300 hover:text-[#17191C]"
+                className="rounded-lg border border-[rgba(110,220,160,0.12)] bg-[#152920]/85 p-1.5 text-[#91A69A] transition hover:border-[#39E58C]/40 hover:text-[#F0F7F2]"
               >
                 <ArrowUp className="h-3 w-3" />
               </button>
@@ -259,7 +259,7 @@ export function TimetableCanvas({
                 aria-label={`Move ${session.title} later`}
                 disabled={isBusy}
                 onClick={() => void onMoveSessionMinutes(session, 15)}
-                className="rounded-lg border border-[#E5E1D8] bg-white/90 p-1.5 text-[#525866] transition hover:border-emerald-300 hover:text-[#17191C]"
+                className="rounded-lg border border-[rgba(110,220,160,0.12)] bg-[#152920]/85 p-1.5 text-[#91A69A] transition hover:border-[#39E58C]/40 hover:text-[#F0F7F2]"
               >
                 <ArrowDown className="h-3 w-3" />
               </button>
@@ -268,7 +268,7 @@ export function TimetableCanvas({
                 title="Edit or move session"
                 aria-label={`Edit session ${session.title}`}
                 onClick={() => onEditSession(session)}
-                className="rounded-lg border border-[#E5E1D8] bg-white/90 p-1.5 text-[#525866] transition hover:border-emerald-300 hover:text-[#17191C]"
+                className="rounded-lg border border-[rgba(110,220,160,0.12)] bg-[#152920]/85 p-1.5 text-[#91A69A] transition hover:border-[#39E58C]/40 hover:text-[#F0F7F2]"
               >
                 <Edit3 className="h-3 w-3" />
               </button>
@@ -279,7 +279,7 @@ export function TimetableCanvas({
                   aria-label={`Reschedule ${session.title}`}
                   disabled={isBusy}
                   onClick={() => void onRescheduleSession(session)}
-                  className="rounded-lg border border-[#E5E1D8] bg-white/90 p-1.5 text-[#525866] transition hover:border-emerald-300 hover:text-emerald-700"
+                  className="rounded-lg border border-[rgba(110,220,160,0.12)] bg-[#152920]/85 p-1.5 text-[#91A69A] transition hover:border-[#39E58C]/40 hover:text-[#39E58C]"
                 >
                   <RefreshCw className="h-3 w-3" />
                 </button>
@@ -290,7 +290,7 @@ export function TimetableCanvas({
                 aria-label={`Skip ${session.title}`}
                 disabled={isBusy || isSkipped}
                 onClick={() => void onSkipSession(session)}
-                className="rounded-lg border border-[#E5E1D8] bg-white/90 p-1.5 text-[#525866] transition hover:border-amber-300 hover:text-amber-700 disabled:opacity-40"
+                className="rounded-lg border border-[rgba(110,220,160,0.12)] bg-[#152920]/85 p-1.5 text-[#91A69A] transition hover:border-amber-400/40 hover:text-amber-300 disabled:opacity-40"
               >
                 <SkipForward className="h-3 w-3" />
               </button>
@@ -300,7 +300,7 @@ export function TimetableCanvas({
                 aria-label={`Delete session ${session.title}`}
                 disabled={isBusy}
                 onClick={() => void onDeleteSessionOnly(session)}
-                className="rounded-lg border border-[#E5E1D8] bg-white/90 p-1.5 text-[#525866] transition hover:border-rose-300 hover:text-rose-700"
+                className="rounded-lg border border-[rgba(110,220,160,0.12)] bg-[#152920]/85 p-1.5 text-[#91A69A] transition hover:border-rose-400/40 hover:text-rose-300"
               >
                 <Trash2 className="h-3 w-3" />
               </button>
@@ -314,7 +314,7 @@ export function TimetableCanvas({
   const renderTimelineHourMarkers = () => {
     if (!dayAvailability || !dayAvailability.enabled) {
       return (
-        <div className="mb-3 rounded-xl border border-dashed border-[#DED9CE] bg-[#FAF8F5] px-3.5 py-2.5 text-xs text-[#6B7280]">
+        <div className="mb-3 rounded-xl border border-dashed border-[rgba(110,220,160,0.16)] bg-[#0B1712] px-3.5 py-2.5 text-xs text-[#91A69A]">
           {WEEKDAY_SHORT[dayWeekday]} is marked unavailable in Availability settings.
         </div>
       );
@@ -323,15 +323,15 @@ export function TimetableCanvas({
     const startHr = Math.floor(timeToMinutes(dayAvailability.startTime) / 60);
     const endHr = Math.ceil(timeToMinutes(dayAvailability.endTime) / 60);
     return (
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#EAE6DD] bg-[#FAF8F5] px-3.5 py-2 text-xs">
-        <span className="font-medium text-[#374151]">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-3.5 py-2 text-xs">
+        <span className="font-medium text-[#C6D8CE]">
           {formatDateShort(planningDate)} · Available{' '}
           <span className="tabular-nums font-semibold">
             {formatTimeDisplay(dayAvailability.startTime)} –{' '}
             {formatTimeDisplay(dayAvailability.endTime)}
           </span>
         </span>
-        <span className="text-[11px] text-[#6B7280] tabular-nums">
+        <span className="text-[11px] text-[#91A69A] tabular-nums">
           Daily limit: {formatDuration(dayAvailability.dailyStudyLimitMinutes)} · Break:{' '}
           {dayAvailability.preferredBreakMinutes}m · Window {minutesToTime(startHr * 60)}–
           {minutesToTime(Math.min(24 * 60, endHr * 60))}
@@ -346,10 +346,10 @@ export function TimetableCanvas({
       <section className="df-card rounded-2xl p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="font-display text-base font-bold text-[#17191C]">
+            <h1 className="font-display text-base font-bold text-[#F0F7F2]">
               Study Timetable
             </h1>
-            <p className="text-xs text-[#6B7280]">
+            <p className="text-xs text-[#91A69A]">
               {schedule.mode === 'weekly'
                 ? `Weekly plan around ${formatDateShort(schedule.planningDate)}`
                 : `Daily plan for ${formatDateShort(planningDate)}`}
@@ -359,7 +359,7 @@ export function TimetableCanvas({
           <div
             role="tablist"
             aria-label="Timetable views"
-            className="inline-flex rounded-xl border border-[#E5E1D8] bg-[#F4F1EA] p-1"
+            className="inline-flex rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] p-1"
           >
             {[
               { id: 'timeline' as const, label: 'Daily Timeline', Icon: CalendarDays },
@@ -376,11 +376,11 @@ export function TimetableCanvas({
                   onClick={() => onChangeView(id)}
                   className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                     active
-                      ? 'bg-white text-[#17191C] shadow-xs'
-                      : 'text-[#6B7280] hover:text-[#17191C]'
+                      ? 'bg-[#102019] text-[#F0F7F2] shadow-xs'
+                      : 'text-[#91A69A] hover:text-[#F0F7F2]'
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5 text-emerald-600" />
+                  <Icon className="h-3.5 w-3.5 text-[#39E58C]" />
                   <span>{label}</span>
                 </button>
               );
@@ -395,12 +395,12 @@ export function TimetableCanvas({
               {renderTimelineHourMarkers()}
 
               {daySessions.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-[#DFDBD2] bg-[#FAF8F5] px-6 py-12 text-center">
-                  <Sparkles className="mx-auto h-7 w-7 text-emerald-600" />
-                  <p className="mt-2 font-display text-sm font-semibold text-[#17191C]">
+                <div className="rounded-2xl border border-dashed border-[rgba(110,220,160,0.16)] bg-[#0B1712] px-6 py-12 text-center">
+                  <Sparkles className="mx-auto h-7 w-7 text-[#39E58C]" />
+                  <p className="mt-2 font-display text-sm font-semibold text-[#F0F7F2]">
                     No sessions scheduled for {formatDateShort(planningDate)}
                   </p>
-                  <p className="mx-auto mt-1 max-w-sm text-xs text-[#6B7280]">
+                  <p className="mx-auto mt-1 max-w-sm text-xs text-[#91A69A]">
                     Add tasks in the left studio, verify your available hours, and generate your
                     deterministic timetable.
                   </p>
@@ -420,17 +420,17 @@ export function TimetableCanvas({
                     {daySessions.map((session) => {
                       const dotClass =
                         session.kind === 'commitment'
-                          ? 'h-2.5 w-2.5 rounded-[3px] bg-slate-500 ring-[3px] ring-white'
+                          ? 'h-2.5 w-2.5 rounded-[3px] bg-[#0B1712]0 ring-[3px] ring-white'
                           : session.kind === 'break'
-                            ? 'h-2 w-2 rounded-full bg-stone-300 ring-[3px] ring-white'
+                            ? 'h-2 w-2 rounded-full bg-[#20B978]/50 ring-[3px] ring-white'
                             : session.status === 'completed'
-                              ? 'h-2.5 w-2.5 rounded-full bg-emerald-600 ring-[3px] ring-emerald-50'
+                              ? 'h-2.5 w-2.5 rounded-full bg-[#39E58C] ring-[3px] ring-[#39E58C]/20'
                               : session.status === 'skipped'
-                                ? 'h-2.5 w-2.5 rounded-full bg-amber-400 ring-[3px] ring-amber-50'
-                                : 'h-2.5 w-2.5 rounded-full border-2 border-emerald-600 bg-white ring-[3px] ring-white';
+                                ? 'h-2.5 w-2.5 rounded-full bg-amber-400 ring-[3px] ring-amber-400/20'
+                                : 'h-2.5 w-2.5 rounded-full border-2 border-emerald-600 bg-[#102019] ring-[3px] ring-white';
                       return (
                         <div key={session.id} className="flex items-stretch gap-3">
-                          <div className="hidden w-16 shrink-0 pt-3.5 text-right text-[11px] font-medium text-[#858C97] tabular-nums sm:block">
+                          <div className="hidden w-16 shrink-0 pt-3.5 text-right text-[11px] font-medium text-[#91A69A]/85 tabular-nums sm:block">
                             {formatTimeDisplay(session.startTime)}
                           </div>
                           <div className="relative flex-1 pl-4 before:absolute before:inset-y-0 before:left-0 before:w-px before:bg-gradient-to-b before:from-[#E5E2D9] before:via-[#E5E2D9] before:to-transparent">
@@ -464,8 +464,8 @@ export function TimetableCanvas({
                     key={dateStr}
                     className={`flex min-h-[240px] flex-col rounded-2xl border p-2.5 transition ${
                       isActiveDay
-                        ? 'border-emerald-300 bg-emerald-50/30'
-                        : 'border-[#EAE6DD] bg-[#FAF8F5]/70'
+                        ? 'border-[#39E58C]/40 bg-[#39E58C]/[0.08]'
+                        : 'border-[rgba(110,220,160,0.12)] bg-[#0B1712]/70'
                     }`}
                   >
                     <button
@@ -474,22 +474,22 @@ export function TimetableCanvas({
                         onSelectDate(dateStr);
                         onChangeView('timeline');
                       }}
-                      className="mb-2 flex items-center justify-between border-b border-[#EAE6DD] pb-1.5 text-left"
+                      className="mb-2 flex items-center justify-between border-b border-[rgba(110,220,160,0.12)] pb-1.5 text-left"
                     >
                       <div>
-                        <p className="font-display text-xs font-semibold text-[#17191C]">
+                        <p className="font-display text-xs font-semibold text-[#F0F7F2]">
                           {WEEKDAY_SHORT[wd]}
                         </p>
-                        <p className="text-[10px] text-[#6B7280] tabular-nums">{dateStr.slice(5)}</p>
+                        <p className="text-[10px] text-[#91A69A] tabular-nums">{dateStr.slice(5)}</p>
                       </div>
-                      <span className="rounded-md bg-white px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 tabular-nums ring-1 ring-[#E7E3DA]">
+                      <span className="rounded-md bg-[#102019] px-1.5 py-0.5 text-[10px] font-semibold text-[#39E58C] tabular-nums ring-1 ring-[rgba(110,220,160,0.14)]">
                         {avail?.enabled ? formatDuration(studyMins) : 'Off'}
                       </span>
                     </button>
 
                     <div className="flex flex-1 flex-col gap-1.5">
                       {sessionsForDay.length === 0 ? (
-                        <p className="my-auto text-center text-[10px] text-[#9CA3AF]">
+                        <p className="my-auto text-center text-[10px] text-[#91A69A]/70">
                           No sessions
                         </p>
                       ) : (
@@ -498,10 +498,10 @@ export function TimetableCanvas({
                             return (
                               <div
                                 key={s.id}
-                                className="rounded-lg border border-slate-200 bg-slate-100/80 px-2 py-1.5 text-[10px]"
+                                className="rounded-lg border border-[rgba(145,166,154,0.18)] bg-[#152920] px-2 py-1.5 text-[10px]"
                               >
-                                <p className="truncate font-semibold text-slate-700">{s.title}</p>
-                                <p className="text-slate-500 tabular-nums">
+                                <p className="truncate font-semibold text-[#C6D8CE]">{s.title}</p>
+                                <p className="text-[#91A69A] tabular-nums">
                                   {s.startTime}–{s.endTime}
                                 </p>
                               </div>
@@ -518,7 +518,7 @@ export function TimetableCanvas({
                             >
                               <div className="flex items-start justify-between gap-1">
                                 <p
-                                  className={`line-clamp-2 font-semibold text-[#17191C] ${
+                                  className={`line-clamp-2 font-semibold text-[#F0F7F2] ${
                                     s.status === 'completed' ? 'line-through' : ''
                                   }`}
                                 >
@@ -533,14 +533,14 @@ export function TimetableCanvas({
                                   }}
                                   className={
                                     s.status === 'completed'
-                                      ? 'text-emerald-600'
-                                      : 'text-[#8A909E] hover:text-emerald-600'
+                                      ? 'text-[#39E58C]'
+                                      : 'text-[#91A69A]/85 hover:text-[#39E58C]'
                                   }
                                 >
                                   <CheckCircle2 className="h-3 w-3" />
                                 </button>
                               </div>
-                              <p className="mt-1 text-[#525866] tabular-nums">
+                              <p className="mt-1 text-[#91A69A] tabular-nums">
                                 {s.startTime}–{s.endTime} · {formatDuration(s.durationMinutes)}
                               </p>
                             </div>
@@ -557,7 +557,7 @@ export function TimetableCanvas({
           {view === 'list' && (
             <div className="space-y-2.5">
               {schedule.sessions.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-[#DFDBD2] bg-[#FAF8F5] px-6 py-10 text-center text-xs text-[#6B7280]">
+                <div className="rounded-2xl border border-dashed border-[rgba(110,220,160,0.16)] bg-[#0B1712] px-6 py-10 text-center text-xs text-[#91A69A]">
                   No scheduled sessions yet. Click <strong>Generate Plan</strong> to populate your
                   ordered task list.
                 </div>
@@ -565,7 +565,7 @@ export function TimetableCanvas({
                 schedule.sessions.map((session) => (
                   <div key={session.id}>
                     {schedule.mode === 'weekly' && (
-                      <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-[#8A909E]">
+                      <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-[#91A69A]/85">
                         {formatDateShort(session.date)}
                       </div>
                     )}
@@ -580,15 +580,15 @@ export function TimetableCanvas({
 
       {/* Unscheduled Tasks & Diagnostic Reasons */}
       {schedule.unscheduledTasks.length > 0 && (
-        <section className="rounded-2xl border border-amber-200/90 bg-amber-50/50 p-4 shadow-2xs">
+        <section className="rounded-2xl border border-amber-400/25 bg-amber-500/120/[0.08] p-4 shadow-2xs">
           <div className="mb-3 flex items-start justify-between gap-2">
             <div className="flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-300" />
               <div>
-                <h2 className="font-display text-sm font-semibold text-[#17191C]">
+                <h2 className="font-display text-sm font-semibold text-[#F0F7F2]">
                   Unscheduled Tasks ({schedule.unscheduledTasks.length})
                 </h2>
-                <p className="text-[11px] text-[#6B7280]">
+                <p className="text-[11px] text-[#91A69A]">
                   Preserved tasks that could not fit automatically, with exact constraint reasons
                 </p>
               </div>
@@ -601,22 +601,22 @@ export function TimetableCanvas({
               return (
                 <div
                   key={item.taskId}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200/80 bg-white p-3"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/22 bg-[#102019] p-3"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <p className="text-xs font-semibold text-[#17191C]">{item.title}</p>
+                      <p className="text-xs font-semibold text-[#F0F7F2]">{item.title}</p>
                       <span
                         className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${PRIORITY_STYLES[item.priority]}`}
                       >
                         <span className={`h-1.5 w-1.5 rounded-full ${PRIORITY_DOTS[item.priority]}`} />
                         {item.priority}
                       </span>
-                      <span className="rounded-md bg-stone-100 px-1.5 py-0.5 text-[10px] font-medium text-stone-700 tabular-nums">
+                      <span className="rounded-md bg-[#152920] px-1.5 py-0.5 text-[10px] font-medium text-[#C6D8CE] tabular-nums">
                         {formatDuration(item.unscheduledMinutes)} remaining
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-amber-900">{item.reasonMessage}</p>
+                    <p className="mt-1 text-xs text-amber-200">{item.reasonMessage}</p>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -625,7 +625,7 @@ export function TimetableCanvas({
                         type="button"
                         disabled={isBusy}
                         onClick={() => void onEnableSplitAndRegenerate(item.taskId)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-medium text-emerald-700 hover:bg-emerald-100"
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#39E58C]/25 bg-[#39E58C]/12 px-2.5 py-1.5 text-[11px] font-medium text-[#39E58C] hover:bg-[#39E58C]/20"
                       >
                         <Scissors className="h-3 w-3" />
                         <span>Enable Split & Regenerate</span>
@@ -636,7 +636,7 @@ export function TimetableCanvas({
                       type="button"
                       disabled={isBusy}
                       onClick={() => void onAutoAddUnscheduled(item.taskId)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#17191C] px-2.5 py-1.5 text-[11px] font-medium text-white hover:bg-[#2A2D33]"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#39E58C] px-2.5 py-1.5 text-[11px] font-semibold text-[#07110E] hover:bg-[#55EDA0]"
                     >
                       <PlusCircle className="h-3 w-3" />
                       <span>Auto-Add</span>
@@ -646,7 +646,7 @@ export function TimetableCanvas({
                       type="button"
                       disabled={isBusy}
                       onClick={() => onManualAddUnscheduled(item)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#E5E1D8] bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#374151] hover:bg-[#FAF8F5]"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[rgba(110,220,160,0.12)] bg-[#102019] px-2.5 py-1.5 text-[11px] font-medium text-[#C6D8CE] hover:bg-[#0B1712]"
                     >
                       <span>Pick Slot</span>
                     </button>

@@ -50,30 +50,30 @@ interface MyDayPageProps {
 const SESSION_STATUS_LABELS: Record<ScheduledSession['status'], { label: string; className: string }> = {
   planned: {
     label: 'Pending',
-    className: 'bg-white/90 text-[#374151] border-[#DFDBD2]',
+    className: 'bg-[#152920]/85 text-[#C6D8CE] border-[rgba(110,220,160,0.16)]',
   },
   completed: {
     label: 'Completed',
-    className: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    className: 'bg-[#39E58C]/12 text-[#39E58C] border-[#39E58C]/25',
   },
   skipped: {
     label: 'Skipped',
-    className: 'bg-amber-50 text-amber-800 border-amber-200',
+    className: 'bg-amber-500/12 text-amber-200 border-amber-400/25',
   },
 };
 
 const TASK_STATUS_STYLES: Record<DerivedTaskStatus, { label: string; className: string }> = {
   pending: {
     label: 'Pending',
-    className: 'bg-stone-100 text-stone-700 border-stone-200',
+    className: 'bg-[#152920] text-[#C6D8CE] border-[rgba(145,166,154,0.18)]',
   },
   completed: {
     label: 'Completed',
-    className: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    className: 'bg-[#39E58C]/12 text-[#39E58C] border-[#39E58C]/25',
   },
   skipped: {
     label: 'Skipped',
-    className: 'bg-amber-50 text-amber-800 border-amber-200',
+    className: 'bg-amber-500/12 text-amber-200 border-amber-400/25',
   },
 };
 
@@ -163,37 +163,37 @@ export function MyDayPage({
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25, ease: 'easeOut' }}
-        className="df-card flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-br from-white via-white to-emerald-50/45 p-5 sm:p-6"
+        className="df-card flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-br from-[#102019] via-[#102019] to-[#152920] p-5 sm:p-6"
       >
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/70 bg-emerald-50/80 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#39E58C]/25/70 bg-[#39E58C]/12/80 px-2.5 py-0.5 text-[11px] font-semibold text-[#8AF0BA]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#39E58C]/120" />
               {displayDate}
             </span>
             {state.planningDate !== todayIso && (
-              <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-800 ring-1 ring-amber-200">
+              <span className="rounded-md bg-amber-500/12 px-2 py-0.5 text-[10px] font-medium text-amber-200 ring-1 ring-amber-200">
                 Viewing {formatDateShort(state.planningDate)}
               </span>
             )}
           </div>
-          <h1 className="mt-2 font-display text-2xl font-bold tracking-[-0.03em] text-[#14171A] sm:text-[26px]">
+          <h1 className="mt-2 font-display text-2xl font-bold tracking-[-0.03em] text-[#F0F7F2] sm:text-[26px]">
             {greeting}, ready to focus?
           </h1>
 
           {/* Inline daily progress bar */}
           <div className="mt-3 flex max-w-md items-center gap-3">
-            <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#ECEAE2]">
+            <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#152920]">
               <motion.div
                 initial={{ width: 0 }}
                 animate={{ width: `${dailyProgress.completionPercentage}%` }}
                 transition={{ duration: 0.45, ease: 'easeOut' }}
-                className="h-full rounded-full bg-gradient-to-r from-emerald-600 to-emerald-500"
+                className="h-full rounded-full bg-gradient-to-r from-[#20B978] to-[#39E58C]"
               />
             </div>
             <span
               data-testid="myday-progress-percentage"
-              className="shrink-0 text-xs font-semibold text-[#14171A] tabular-nums"
+              className="shrink-0 text-xs font-semibold text-[#F0F7F2] tabular-nums"
             >
               {dailyProgress.completionPercentage}% complete
             </span>
@@ -219,7 +219,7 @@ export function MyDayPage({
             sub: 'In DAYFLOW workspace',
             testId: 'myday-total-tasks',
             Icon: ListTodo,
-            accent: 'text-[#14171A]',
+            accent: 'text-[#F0F7F2]',
             highlighted: false,
           },
           {
@@ -228,7 +228,7 @@ export function MyDayPage({
             sub: `${dailyProgress.completedSessions} session${dailyProgress.completedSessions === 1 ? '' : 's'} done today`,
             testId: 'myday-completed-tasks',
             Icon: CheckCircle2,
-            accent: 'text-emerald-700',
+            accent: 'text-[#39E58C]',
             highlighted: true,
           },
           {
@@ -237,7 +237,7 @@ export function MyDayPage({
             sub: 'Remaining to finish',
             testId: 'myday-pending-tasks',
             Icon: CalendarClock,
-            accent: 'text-[#14171A]',
+            accent: 'text-[#F0F7F2]',
             highlighted: false,
           },
           {
@@ -246,7 +246,7 @@ export function MyDayPage({
             sub: `Of ${formatDuration(dailyProgress.totalPlannedMinutes)} planned today`,
             testId: 'myday-remaining-time',
             Icon: Clock,
-            accent: 'text-emerald-700',
+            accent: 'text-[#39E58C]',
             highlighted: true,
           },
         ].map(({ label, value, sub, testId, Icon, accent, highlighted }, idx) => (
@@ -256,19 +256,19 @@ export function MyDayPage({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.22, delay: idx * 0.04, ease: 'easeOut' }}
             className={`df-card df-card-hover relative overflow-hidden rounded-2xl p-4 sm:p-5 ${
-              highlighted ? 'bg-gradient-to-br from-white via-white to-emerald-50/45' : ''
+              highlighted ? 'bg-gradient-to-br from-[#102019] via-[#102019] to-[#152920]' : ''
             }`}
           >
             {highlighted && (
-              <span className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-emerald-500/70 via-emerald-400/50 to-transparent" />
+              <span className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#39E58C]/70 via-[#20B978]/40 to-transparent" />
             )}
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-[#666E7A]">{label}</span>
+              <span className="text-xs font-medium text-[#91A69A]">{label}</span>
               <span
                 className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
                   highlighted
-                    ? 'bg-emerald-600/10 text-emerald-700'
-                    : 'bg-[#F3F1EB] text-[#565E6B]'
+                    ? 'bg-[#39E58C]/12 text-[#39E58C]'
+                    : 'bg-[#152920] text-[#91A69A]'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -280,21 +280,21 @@ export function MyDayPage({
             >
               {value}
             </p>
-            <p className="mt-2 text-[11px] text-[#858C97]">{sub}</p>
+            <p className="mt-2 text-[11px] text-[#91A69A]/85">{sub}</p>
           </motion.div>
         ))}
       </section>
 
       {/* 7. Empty State when there are no tasks */}
       {state.tasks.length === 0 ? (
-        <section className="rounded-2xl border border-dashed border-[#DFDBD2] bg-white px-6 py-14 text-center shadow-2xs">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+        <section className="rounded-2xl border border-dashed border-[rgba(110,220,160,0.16)] bg-[#102019] px-6 py-14 text-center shadow-2xs">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#39E58C]/12 text-[#39E58C]">
             <Sparkles className="h-6 w-6" />
           </div>
-          <h2 className="mt-3 font-display text-lg font-bold text-[#17191C]">
+          <h2 className="mt-3 font-display text-lg font-bold text-[#F0F7F2]">
             Your day is clear
           </h2>
-          <p className="mx-auto mt-1 max-w-md text-xs text-[#6B7280]">
+          <p className="mx-auto mt-1 max-w-md text-xs text-[#91A69A]">
             Add your first study task to build your daily focus list, or open Smart Planner to set
             weekday availability, fixed commitments, and generate an automatic timetable.
           </p>
@@ -302,7 +302,7 @@ export function MyDayPage({
             <button
               type="button"
               onClick={() => setTaskModal({ mode: 'create' })}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm shadow-emerald-600/20 hover:bg-emerald-700"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#39E58C] px-4 py-2.5 text-xs font-semibold text-[#07110E] shadow-sm shadow-emerald-600/20 hover:bg-[#55EDA0]"
             >
               <Plus className="h-4 w-4" />
               <span>Add Task</span>
@@ -310,10 +310,10 @@ export function MyDayPage({
             <button
               type="button"
               onClick={onOpenSmartPlanner}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E1D8] bg-[#FAF8F5] px-4 py-2.5 text-xs font-semibold text-[#17191C] hover:border-emerald-300 hover:bg-white"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-4 py-2.5 text-xs font-semibold text-[#F0F7F2] hover:border-[#39E58C]/40 hover:bg-[#152920]"
             >
               <span>Open Smart Planner</span>
-              <ArrowRight className="h-3.5 w-3.5 text-emerald-600" />
+              <ArrowRight className="h-3.5 w-3.5 text-[#39E58C]" />
             </button>
           </div>
         </section>
@@ -324,28 +324,28 @@ export function MyDayPage({
           <section className="df-card rounded-2xl p-4 sm:p-5">
             <div className="mb-3 flex items-center justify-between gap-2">
               <div>
-                <h2 className="font-display text-sm font-semibold text-[#17191C]">
+                <h2 className="font-display text-sm font-semibold text-[#F0F7F2]">
                   Today&apos;s Timeline
                 </h2>
-                <p className="text-[11px] text-[#6B7280]">
+                <p className="text-[11px] text-[#91A69A]">
                   {formatDateShort(state.planningDate)} · Click any study session to edit
                 </p>
               </div>
               <button
                 type="button"
                 onClick={onOpenSmartPlanner}
-                className="shrink-0 text-[11px] font-medium text-emerald-700 hover:text-emerald-800"
+                className="shrink-0 text-[11px] font-medium text-[#39E58C] hover:text-[#8AF0BA]"
               >
                 Full planner →
               </button>
             </div>
 
             {todaySessions.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[#DFDBD2] bg-[#FAF8F5] px-4 py-8 text-center">
-                <p className="text-xs font-medium text-[#525866]">
+              <div className="rounded-xl border border-dashed border-[rgba(110,220,160,0.16)] bg-[#0B1712] px-4 py-8 text-center">
+                <p className="text-xs font-medium text-[#91A69A]">
                   No sessions scheduled for {formatDateShort(state.planningDate)}
                 </p>
-                <p className="mt-1 text-[11px] text-[#8A909E]">
+                <p className="mt-1 text-[11px] text-[#91A69A]/85">
                   Click <strong>Reschedule Unfinished</strong> to generate today&apos;s timetable.
                 </p>
               </div>
@@ -356,10 +356,10 @@ export function MyDayPage({
                     return (
                       <div
                         key={session.id}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-dashed border-[#DED9CE] bg-[#FAF8F5] px-3 py-2 text-xs text-[#6B7280]"
+                        className="flex items-center justify-between gap-2 rounded-xl border border-dashed border-[rgba(110,220,160,0.16)] bg-[#0B1712] px-3 py-2 text-xs text-[#91A69A]"
                       >
-                        <span className="flex items-center gap-1.5 font-medium text-[#525866]">
-                          <Coffee className="h-3.5 w-3.5 text-emerald-600" />
+                        <span className="flex items-center gap-1.5 font-medium text-[#91A69A]">
+                          <Coffee className="h-3.5 w-3.5 text-[#39E58C]" />
                           {session.title}
                         </span>
                         <span className="shrink-0 text-[11px] tabular-nums">
@@ -373,20 +373,20 @@ export function MyDayPage({
                     return (
                       <div
                         key={session.id}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs"
+                        className="flex items-center justify-between gap-2 rounded-xl border border-[rgba(145,166,154,0.18)] bg-[#0B1712] px-3 py-2.5 text-xs"
                       >
                         <div className="flex min-w-0 items-center gap-2">
-                          <Lock className="h-3.5 w-3.5 shrink-0 text-slate-600" />
+                          <Lock className="h-3.5 w-3.5 shrink-0 text-[#91A69A]" />
                           <div className="min-w-0">
-                            <p className="truncate font-semibold text-slate-800">{session.title}</p>
-                            <p className="text-[11px] text-slate-500 tabular-nums">
+                            <p className="truncate font-semibold text-[#C6D8CE]">{session.title}</p>
+                            <p className="text-[11px] text-[#91A69A] tabular-nums">
                               {formatTimeDisplay(session.startTime)} –{' '}
                               {formatTimeDisplay(session.endTime)} ·{' '}
                               {formatDuration(session.durationMinutes)}
                             </p>
                           </div>
                         </div>
-                        <span className="shrink-0 rounded-md bg-slate-200/70 px-1.5 py-0.5 text-[10px] font-medium text-slate-700">
+                        <span className="shrink-0 rounded-md bg-[#152920] px-1.5 py-0.5 text-[10px] font-medium text-[#C6D8CE]">
                           Fixed
                         </span>
                       </div>
@@ -416,14 +416,14 @@ export function MyDayPage({
                       <div className="flex items-start justify-between gap-2 pl-1.5">
                         <div className="min-w-0 flex-1">
                           <p
-                            className={`truncate font-display text-sm font-semibold text-[#17191C] ${
+                            className={`truncate font-display text-sm font-semibold text-[#F0F7F2] ${
                               session.status === 'completed' ? 'line-through opacity-75' : ''
                             }`}
                           >
                             {session.title}
                           </p>
-                          <p className="mt-1 flex items-center gap-1 text-[11px] text-[#374151] tabular-nums">
-                            <Clock className="h-3 w-3 text-emerald-600" />
+                          <p className="mt-1 flex items-center gap-1 text-[11px] text-[#C6D8CE] tabular-nums">
+                            <Clock className="h-3 w-3 text-[#39E58C]" />
                             {formatTimeDisplay(session.startTime)} –{' '}
                             {formatTimeDisplay(session.endTime)} ·{' '}
                             {formatDuration(session.durationMinutes)}
@@ -458,7 +458,7 @@ export function MyDayPage({
                               e.stopPropagation();
                               handleStartFocusForTask(session.taskId!);
                             }}
-                            className="shrink-0 rounded-lg border border-[#E5E1D8] bg-white/90 p-1.5 text-emerald-700 transition hover:bg-emerald-50"
+                            className="shrink-0 rounded-lg border border-[rgba(110,220,160,0.12)] bg-[#152920]/85 p-1.5 text-[#39E58C] transition hover:bg-[#39E58C]/12"
                           >
                             <Play className="h-3.5 w-3.5" />
                           </button>
@@ -475,10 +475,10 @@ export function MyDayPage({
           <section className="df-card rounded-2xl p-4 sm:p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="font-display text-sm font-semibold text-[#17191C]">
+                <h2 className="font-display text-sm font-semibold text-[#F0F7F2]">
                   Tasks ({filteredTasks.length})
                 </h2>
-                <p className="text-[11px] text-[#6B7280]">
+                <p className="text-[11px] text-[#91A69A]">
                   Synced directly with Smart Planner and Overview
                 </p>
               </div>
@@ -487,9 +487,9 @@ export function MyDayPage({
                   type="button"
                   disabled={isBusy}
                   onClick={() => void onRescheduleUnfinished()}
-                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#E5E1D8] bg-[#FAF8F5] px-2.5 py-1.5 text-[11px] font-semibold text-[#17191C] transition hover:border-emerald-300 hover:bg-white disabled:opacity-50"
+                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-2.5 py-1.5 text-[11px] font-semibold text-[#F0F7F2] transition hover:border-[#39E58C]/40 hover:bg-[#152920] disabled:opacity-50"
                 >
-                  <RefreshCw className={`h-3 w-3 text-emerald-600 ${isBusy ? 'animate-spin' : ''}`} />
+                  <RefreshCw className={`h-3 w-3 text-[#39E58C] ${isBusy ? 'animate-spin' : ''}`} />
                   <span>Reschedule Unfinished</span>
                 </button>
               )}
@@ -500,7 +500,7 @@ export function MyDayPage({
               <div>
                 <label
                   htmlFor="myday-filter-priority"
-                  className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-[#8A909E]"
+                  className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-[#91A69A]/85"
                 >
                   Priority
                 </label>
@@ -509,7 +509,7 @@ export function MyDayPage({
                   aria-label="Filter by priority"
                   value={priorityFilter}
                   onChange={(e) => setPriorityFilter(e.target.value as 'All' | Priority)}
-                  className="w-full rounded-xl border border-[#E5E1D8] bg-[#FAF8F5] px-2.5 py-1.5 text-xs font-medium text-[#17191C] focus:border-emerald-500 focus:bg-white focus:outline-none"
+                  className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-2.5 py-1.5 text-xs font-medium text-[#F0F7F2] focus:border-[#39E58C] focus:bg-[#102019] focus:outline-none"
                 >
                   <option value="All">All priorities</option>
                   <option value="Urgent">Urgent</option>
@@ -521,7 +521,7 @@ export function MyDayPage({
               <div>
                 <label
                   htmlFor="myday-filter-status"
-                  className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-[#8A909E]"
+                  className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-[#91A69A]/85"
                 >
                   Status
                 </label>
@@ -532,7 +532,7 @@ export function MyDayPage({
                   onChange={(e) =>
                     setStatusFilter(e.target.value as 'All' | DerivedTaskStatus)
                   }
-                  className="w-full rounded-xl border border-[#E5E1D8] bg-[#FAF8F5] px-2.5 py-1.5 text-xs font-medium text-[#17191C] focus:border-emerald-500 focus:bg-white focus:outline-none"
+                  className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-2.5 py-1.5 text-xs font-medium text-[#F0F7F2] focus:border-[#39E58C] focus:bg-[#102019] focus:outline-none"
                 >
                   <option value="All">All statuses</option>
                   <option value="pending">Pending</option>
@@ -543,8 +543,8 @@ export function MyDayPage({
             </div>
 
             {filteredTasks.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[#DFDBD2] bg-[#FAF8F5] px-4 py-8 text-center">
-                <p className="text-xs font-medium text-[#525866]">
+              <div className="rounded-xl border border-dashed border-[rgba(110,220,160,0.16)] bg-[#0B1712] px-4 py-8 text-center">
+                <p className="text-xs font-medium text-[#91A69A]">
                   No tasks match the current filters
                 </p>
                 <button
@@ -553,7 +553,7 @@ export function MyDayPage({
                     setPriorityFilter('All');
                     setStatusFilter('All');
                   }}
-                  className="mt-2 text-xs font-medium text-emerald-700 hover:underline"
+                  className="mt-2 text-xs font-medium text-[#39E58C] hover:underline"
                 >
                   Clear filters
                 </button>
@@ -575,8 +575,8 @@ export function MyDayPage({
                       layout
                       className={`rounded-2xl border p-3.5 transition ${
                         isFocused
-                          ? 'border-emerald-300 bg-emerald-50/30 ring-1 ring-emerald-200'
-                          : 'border-[#EAE6DD] bg-[#FAF8F5]/70 hover:border-[#D5CFC2] hover:bg-white'
+                          ? 'border-[#39E58C]/40 bg-[#39E58C]/[0.08] ring-1 ring-[#39E58C]/30'
+                          : 'border-[rgba(110,220,160,0.12)] bg-[#0B1712]/70 hover:border-[rgba(110,220,160,0.22)] hover:bg-[#152920]'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2.5">
@@ -592,8 +592,8 @@ export function MyDayPage({
                             onClick={() => void onToggleTaskComplete(task.id, !isCompleted)}
                             className={`mt-0.5 shrink-0 rounded-full transition ${
                               isCompleted
-                                ? 'text-emerald-600'
-                                : 'text-[#8A909E] hover:text-emerald-600'
+                                ? 'text-[#39E58C]'
+                                : 'text-[#91A69A]/85 hover:text-[#39E58C]'
                             }`}
                           >
                             <CheckCircle2 className="h-4 w-4" />
@@ -601,14 +601,14 @@ export function MyDayPage({
 
                           <div className="min-w-0 flex-1">
                             <p
-                              className={`font-display text-sm font-semibold text-[#17191C] ${
+                              className={`font-display text-sm font-semibold text-[#F0F7F2] ${
                                 isCompleted ? 'line-through opacity-70' : ''
                               }`}
                             >
                               {task.title}
                             </p>
                             {task.description && (
-                              <p className="mt-0.5 line-clamp-1 text-[11px] text-[#6B7280]">
+                              <p className="mt-0.5 line-clamp-1 text-[11px] text-[#91A69A]">
                                 {task.description}
                               </p>
                             )}
@@ -632,16 +632,16 @@ export function MyDayPage({
                               >
                                 {statusStyle.label}
                               </span>
-                              <span className="rounded-md bg-white px-1.5 py-0.5 font-medium text-[#374151] tabular-nums ring-1 ring-[#E7E3DA]">
+                              <span className="rounded-md bg-[#102019] px-1.5 py-0.5 font-medium text-[#C6D8CE] tabular-nums ring-1 ring-[rgba(110,220,160,0.14)]">
                                 {formatDuration(task.estimatedMinutes)}
                               </span>
                               {task.deadline && (
-                                <span className="rounded-md bg-white px-1.5 py-0.5 text-[#525866] tabular-nums ring-1 ring-[#E7E3DA]">
+                                <span className="rounded-md bg-[#102019] px-1.5 py-0.5 text-[#91A69A] tabular-nums ring-1 ring-[rgba(110,220,160,0.14)]">
                                   Due {task.deadline}
                                 </span>
                               )}
                               {todayTaskSessions.length > 0 && (
-                                <span className="rounded-md bg-emerald-50/70 px-1.5 py-0.5 font-medium text-emerald-800 tabular-nums">
+                                <span className="rounded-md bg-[#39E58C]/12 px-1.5 py-0.5 font-medium text-[#8AF0BA] tabular-nums">
                                   {formatTimeDisplay(todayTaskSessions[0].startTime)}
                                 </span>
                               )}
@@ -651,11 +651,11 @@ export function MyDayPage({
                       </div>
 
                       {/* Task Action Controls */}
-                      <div className="mt-2.5 flex flex-wrap items-center justify-end gap-1 border-t border-[#EFECE4] pt-2">
+                      <div className="mt-2.5 flex flex-wrap items-center justify-end gap-1 border-t border-[rgba(110,220,160,0.1)] pt-2">
                         <button
                           type="button"
                           onClick={() => handleStartFocusForTask(task.id)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-[11px] font-medium text-emerald-700 hover:bg-emerald-100"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#39E58C]/25 bg-[#39E58C]/12 px-2 py-1 text-[11px] font-medium text-[#39E58C] hover:bg-[#39E58C]/20"
                         >
                           <Play className="h-3 w-3" />
                           <span>Focus</span>
@@ -668,7 +668,7 @@ export function MyDayPage({
                               void onRescheduleTask(task.id, firstOpenSession?.id)
                             }
                             aria-label={`Reschedule task ${task.title}`}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#E5E1D8] bg-white px-2 py-1 text-[11px] font-medium text-[#374151] hover:border-emerald-300"
+                            className="inline-flex items-center gap-1 rounded-lg border border-[rgba(110,220,160,0.12)] bg-[#102019] px-2 py-1 text-[11px] font-medium text-[#C6D8CE] hover:border-[#39E58C]/40"
                           >
                             <RefreshCw className="h-3 w-3" />
                             <span>Reschedule</span>
@@ -678,7 +678,7 @@ export function MyDayPage({
                           type="button"
                           aria-label={`Edit task ${task.title}`}
                           onClick={() => setTaskModal({ mode: 'edit', task })}
-                          className="rounded-lg border border-[#E5E1D8] bg-white p-1.5 text-[#525866] hover:border-emerald-300 hover:text-[#17191C]"
+                          className="rounded-lg border border-[rgba(110,220,160,0.12)] bg-[#102019] p-1.5 text-[#91A69A] hover:border-[#39E58C]/40 hover:text-[#F0F7F2]"
                         >
                           <Edit3 className="h-3 w-3" />
                         </button>
@@ -687,7 +687,7 @@ export function MyDayPage({
                           disabled={isBusy}
                           aria-label={`Delete task ${task.title}`}
                           onClick={() => void onDeleteTask(task.id)}
-                          className="rounded-lg border border-[#E5E1D8] bg-white p-1.5 text-[#525866] hover:border-rose-300 hover:text-rose-700"
+                          className="rounded-lg border border-[rgba(110,220,160,0.12)] bg-[#102019] p-1.5 text-[#91A69A] hover:border-rose-400/40 hover:text-rose-300"
                         >
                           <Trash2 className="h-3 w-3" />
                         </button>

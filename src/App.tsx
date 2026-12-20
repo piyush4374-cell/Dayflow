@@ -389,14 +389,14 @@ export function App() {
 
   if (isLoading || !state) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F8F7F3] p-6">
+      <div className="flex min-h-screen items-center justify-center bg-[#07110E] p-6">
         <div className="df-card flex flex-col items-center gap-3 rounded-2xl px-8 py-6 text-center">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm shadow-emerald-600/25">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#39E58C] text-[#07110E] shadow-sm shadow-emerald-600/25">
             <Loader2 className="h-5 w-5 animate-spin" />
           </div>
           <div>
-            <p className="font-display text-sm font-semibold text-[#14171A]">Loading DAYFLOW</p>
-            <p className="mt-0.5 text-xs text-[#6B7280]">
+            <p className="font-display text-sm font-semibold text-[#F0F7F2]">Loading DAYFLOW</p>
+            <p className="mt-0.5 text-xs text-[#91A69A]">
               Syncing tasks, timetable, and focus history…
             </p>
           </div>
@@ -410,7 +410,7 @@ export function App() {
   ).length;
 
   return (
-    <div className="min-h-screen text-[#14171A] lg:flex">
+    <div className="min-h-screen text-[#F0F7F2] lg:flex">
       <SidebarNav
         activePage={activePage}
         taskCount={state.tasks.length}
@@ -439,22 +439,22 @@ export function App() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.97 }}
               transition={{ duration: 0.18, ease: 'easeOut' }}
-              className="fixed right-5 bottom-5 z-50 flex max-w-sm items-center gap-2.5 rounded-2xl border bg-white px-4 py-3 text-xs font-medium shadow-[0_12px_32px_-8px_rgba(20,23,26,0.18)]"
+              className="fixed right-5 bottom-5 z-50 flex max-w-sm items-center gap-2.5 rounded-2xl border bg-[#102019] px-4 py-3 text-xs font-medium shadow-[0_12px_32px_-8px_rgba(20,23,26,0.18)]"
               style={{
-                borderColor: toast.kind === 'error' ? '#FECDD3' : '#A7F3D0',
+                borderColor: toast.kind === 'error' ? 'rgba(244,63,94,0.35)' : 'rgba(57,229,140,0.32)',
               }}
             >
               {toast.kind === 'error' ? (
-                <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+                <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
               ) : (
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#39E58C]" />
               )}
-              <span className="text-[#14171A]">{toast.text}</span>
+              <span className="text-[#F0F7F2]">{toast.text}</span>
               <button
                 type="button"
                 aria-label="Dismiss notification"
                 onClick={() => setToast(null)}
-                className="ml-1 rounded-md p-0.5 text-[#858C97] transition hover:bg-[#F3F1EB] hover:text-[#14171A]"
+                className="ml-1 rounded-md p-0.5 text-[#91A69A]/85 transition hover:bg-[#152920] hover:text-[#F0F7F2]"
               >
                 <X className="h-3.5 w-3.5" />
               </button>

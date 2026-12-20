@@ -7,20 +7,23 @@
 
 @layer base {
   html {
-    background-color: #f6f3eb;
-    color: #161d1a;
+    color-scheme: dark;
+    background-color: #07110e;
+    color: #f0f7f2;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   body {
     font-family: var(--font-sans);
-    background-color: #f6f3eb;
+    background-color: #07110e;
     background-image:
-      radial-gradient(ellipse 70% 45% at 88% -6%, rgba(19, 52, 40, 0.055), transparent 62%),
-      radial-gradient(ellipse 50% 40% at 12% 10%, rgba(185, 125, 40, 0.032), transparent 60%);
+      radial-gradient(ellipse 58% 42% at 80% -8%, rgba(57, 229, 140, 0.11), transparent 64%),
+      radial-gradient(ellipse 46% 36% at 14% 18%, rgba(32, 185, 120, 0.06), transparent 62%),
+      radial-gradient(rgba(110, 220, 160, 0.038) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 34px 34px;
     background-attachment: fixed;
-    color: #161d1a;
+    color: #f0f7f2;
   }
 
   h1,
@@ -37,8 +40,19 @@
     cursor: pointer;
   }
 
+  select option {
+    background-color: #0b1712;
+    color: #f0f7f2;
+  }
+
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="time"]::-webkit-calendar-picker-indicator {
+    filter: invert(0.85) sepia(0.2) hue-rotate(95deg);
+    opacity: 0.7;
+  }
+
   :focus-visible {
-    outline: 2px solid rgba(19, 52, 40, 0.55);
+    outline: 2px solid rgba(57, 229, 140, 0.55);
     outline-offset: 2px;
   }
 }
@@ -47,99 +61,97 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Editorial Forest & Warm-Ivory surface primitives */
-.df-forest-hero {
-  background-color: #102a20;
+/* Futuristic dark emerald layered surface tokens */
+.df-hero-glass {
+  background-color: rgba(16, 32, 25, 0.84);
   background-image:
-    radial-gradient(ellipse 65% 95% at 92% -10%, rgba(52, 211, 153, 0.14), transparent 60%),
-    radial-gradient(ellipse 45% 70% at 8% 110%, rgba(185, 125, 40, 0.09), transparent 62%);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+    radial-gradient(ellipse 68% 95% at 92% -10%, rgba(57, 229, 140, 0.16), transparent 58%),
+    radial-gradient(ellipse 45% 75% at 6% 108%, rgba(32, 185, 120, 0.1), transparent 62%);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(110, 220, 160, 0.16);
   box-shadow:
-    0 2px 4px rgba(16, 42, 32, 0.08),
-    0 20px 44px -22px rgba(16, 42, 32, 0.42);
+    inset 0 1px 0 rgba(240, 247, 242, 0.08),
+    0 24px 60px -28px rgba(0, 0, 0, 0.85),
+    0 0 40px -24px rgba(57, 229, 140, 0.22);
 }
 
 .df-card {
-  background-color: #fffdf9;
-  border: 1px solid rgba(22, 29, 26, 0.085);
+  background-color: rgba(16, 32, 25, 0.82);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(110, 220, 160, 0.12);
   box-shadow:
-    0 1px 2px rgba(22, 29, 26, 0.03),
-    0 10px 26px -20px rgba(22, 29, 26, 0.14);
+    inset 0 1px 0 rgba(240, 247, 242, 0.045),
+    0 14px 32px -22px rgba(0, 0, 0, 0.72);
+}
+
+.df-elevated {
+  background-color: #152920;
+  border: 1px solid rgba(110, 220, 160, 0.15);
+  box-shadow: inset 0 1px 0 rgba(240, 247, 242, 0.05);
 }
 
 .df-card-hover {
   transition:
     border-color 180ms ease,
-    box-shadow 200ms ease,
+    background-color 180ms ease,
+    box-shadow 220ms ease,
     transform 180ms ease;
 }
 
 .df-card-hover:hover {
-  border-color: rgba(19, 52, 40, 0.24);
+  border-color: rgba(57, 229, 140, 0.3);
+  background-color: rgba(21, 41, 32, 0.92);
   box-shadow:
-    0 2px 6px rgba(22, 29, 26, 0.05),
-    0 16px 32px -20px rgba(16, 42, 32, 0.18);
+    inset 0 1px 0 rgba(240, 247, 242, 0.07),
+    0 16px 36px -22px rgba(0, 0, 0, 0.8),
+    0 0 28px -18px rgba(57, 229, 140, 0.28);
 }
 
 .df-btn-primary {
-  background-color: #133428;
-  color: #f6f3eb;
+  background-color: #39e58c;
+  color: #07110e;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    0 1px 2px rgba(16, 42, 32, 0.25),
-    0 8px 18px -10px rgba(16, 42, 32, 0.48);
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 0 20px -6px rgba(57, 229, 140, 0.55),
+    0 4px 12px -4px rgba(0, 0, 0, 0.55);
   transition:
-    background-color 160ms ease,
-    box-shadow 160ms ease,
+    background-color 150ms ease,
+    box-shadow 180ms ease,
     transform 120ms ease;
 }
 
 .df-btn-primary:hover:not(:disabled) {
-  background-color: #1a4536;
+  background-color: #55eda0;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    0 2px 5px rgba(16, 42, 32, 0.3),
-    0 10px 22px -10px rgba(16, 42, 32, 0.55);
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 0 26px -4px rgba(57, 229, 140, 0.68),
+    0 6px 16px -4px rgba(0, 0, 0, 0.6);
 }
 
 .df-btn-primary:active:not(:disabled) {
   transform: scale(0.985);
 }
 
-.df-btn-ivory {
-  background-color: #f6f3eb;
-  color: #102a20;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+.df-btn-ghost {
+  background-color: #152920;
+  color: #f0f7f2;
+  border: 1px solid rgba(110, 220, 160, 0.16);
   transition:
-    background-color 160ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease,
     transform 120ms ease;
 }
 
-.df-btn-ivory:hover:not(:disabled) {
-  background-color: #ffffff;
+.df-btn-ghost:hover:not(:disabled) {
+  background-color: #1b3429;
+  border-color: rgba(57, 229, 140, 0.32);
 }
 
-.df-btn-ivory:active:not(:disabled) {
+.df-btn-ghost:active:not(:disabled) {
   transform: scale(0.985);
 }
 
-.df-input {
-  background-color: #faf8f3;
-  border: 1px solid rgba(22, 29, 26, 0.1);
-  transition:
-    border-color 150ms ease,
-    background-color 150ms ease,
-    box-shadow 150ms ease;
-}
-
-.df-input:focus {
-  background-color: #ffffff;
-  border-color: #133428;
-  box-shadow: 0 0 0 3px rgba(19, 52, 40, 0.1);
-  outline: none;
-}
-
-/* Soft minimal custom scrollbars */
+/* Soft dark scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -150,10 +162,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(22, 29, 26, 0.16);
+  background: rgba(110, 220, 160, 0.18);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(22, 29, 26, 0.28);
+  background: rgba(57, 229, 140, 0.34);
 }
