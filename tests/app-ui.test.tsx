@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createPlannerApp } from '../server/app';
 import { PlannerDatabase } from '../server/db';
@@ -30,14 +30,30 @@ function setupLiveApiBackedFetch(db: PlannerDatabase) {
 describe('DAYFLOW UI End-to-End Integration & Refresh Persistence', () => {
   afterEach(() => {
     cleanup();
+    window.location.hash = '';
   });
 
-  it('creates tasks, generates timetable, tracks progress, deletes session while keeping task, and survives page refresh', async () => {
+  it('navigates Overview -> Smart Planner (no duplicates), creates tasks, generates timetable, tracks progress, deletes session while keeping task, and survives page refresh', async () => {
     const db = new PlannerDatabase(':memory:');
     const teardown = setupLiveApiBackedFetch(db);
 
     try {
       const firstMount = render(<App />);
+
+      // Starts on Overview with sidebar containing Overview then Smart Planner directly below it
+      await waitFor(() => {
+        expect(screen.getByText('Study Overview')).toBeInTheDocument();
+      });
+
+      const primaryNav = screen.getByRole('navigation', { name: 'Primary navigation' });
+      const navButtons = within(primaryNav).getAllByRole('button');
+      expect(navButtons.map((b) => b.textContent)).toEqual([
+        expect.stringContaining('Overview'),
+        expect.stringContaining('Smart Planner'),
+      ]);
+
+      // Navigate to Smart Planner via sidebar
+      fireEvent.click(within(primaryNav).getByRole('button', { name: /Smart Planner/i }));
 
       await waitFor(() => {
         expect(screen.getByText('Study Timetable')).toBeInTheDocument();
@@ -73,13 +89,13 @@ describe('DAYFLOW UI End-to-End Integration & Refresh Persistence', () => {
         expect(screen.getByTestId('completed-sessions-count')).toHaveTextContent('1 / 1');
       });
 
-      // Switch views: Weekly Calendar and Ordered List
+      // Switch views: Weekly Calendar and Task List
       const weeklyTab = screen.getByRole('tab', { name: /Weekly Calendar/i });
       fireEvent.click(weeklyTab);
       expect(weeklyTab).toHaveAttribute('aria-selected', 'true');
       expect(screen.getAllByText('Distributed Systems Notes').length).toBeGreaterThanOrEqual(2);
 
-      const listTab = screen.getByRole('tab', { name: /Ordered List/i });
+      const listTab = screen.getByRole('tab', { name: /Task List/i });
       fireEvent.click(listTab);
       expect(listTab).toHaveAttribute('aria-selected', 'true');
       expect(screen.getAllByText('Distributed Systems Notes').length).toBeGreaterThanOrEqual(2);
@@ -92,7 +108,7 @@ describe('DAYFLOW UI End-to-End Integration & Refresh Persistence', () => {
         expect(screen.getByText(/Daily Plan \(/i)).toBeInTheDocument();
       });
 
-      // Simulate page refresh by unmounting and remounting <App /> against the persisted DB
+      // Simulate page refresh on #smart-planner by unmounting and remounting <App />
       firstMount.unmount();
       render(<App />);
 

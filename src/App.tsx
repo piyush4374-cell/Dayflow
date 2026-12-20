@@ -14,10 +14,19 @@ import type {
 } from '../shared/types';
 import { HeaderBar } from './components/HeaderBar';
 import { InsightsColumn } from './components/InsightsColumn';
+import { OverviewPage } from './components/OverviewPage';
 import { SessionEditorModal, type SessionModalState } from './components/SessionEditorModal';
+import { SidebarNav, type AppPage } from './components/SidebarNav';
 import { TaskStudioColumn } from './components/TaskStudioColumn';
 import { TimetableCanvas, type TimetableView } from './components/TimetableCanvas';
 import { plannerApi } from './lib/api';
+
+function readInitialPage(): AppPage {
+  if (typeof window !== 'undefined' && window.location.hash === '#smart-planner') {
+    return 'smart-planner';
+  }
+  return 'overview';
+}
 
 interface ToastMessage {
   kind: 'success' | 'error';
@@ -26,12 +35,28 @@ interface ToastMessage {
 
 export function App() {
   const [state, setState] = useState<PlannerBootstrapState | null>(null);
+  const [activePage, setActivePage] = useState<AppPage>(readInitialPage);
   const [isLoading, setIsLoading] = useState(true);
   const [isBusy, setIsBusy] = useState(false);
   const [view, setView] = useState<TimetableView>('timeline');
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
   const [modal, setModal] = useState<SessionModalState>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  const handleNavigate = useCallback((page: AppPage) => {
+    setActivePage(page);
+    if (typeof window !== 'undefined') {
+      window.location.hash = page === 'smart-planner' ? '#smart-planner' : '#overview';
+    }
+  }, []);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      setActivePage(readInitialPage());
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
   const showToast = useCallback((kind: ToastMessage['kind'], text: string) => {
     setToast({ kind, text });
@@ -346,108 +371,139 @@ export function App() {
     );
   }
 
+  const todayStudySessionCount = state.activeSchedule.sessions.filter(
+    (s) => s.date === state.planningDate && s.kind === 'study'
+  ).length;
+
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-[#17191C]">
-      <HeaderBar
-        planningDate={state.planningDate}
-        planningMode={state.planningMode}
-        hasGeneratedSessions={state.activeSchedule.sessions.some((s) => s.kind === 'study')}
-        isBusy={isBusy}
-        onChangeDate={handleChangeDate}
-        onChangeMode={handleChangeMode}
-        onGenerate={handleGenerate}
-        onSaveSchedule={() => void handleSaveSchedule()}
+    <div className="min-h-screen bg-[#FAF8F5] text-[#17191C] lg:flex">
+      <SidebarNav
+        activePage={activePage}
+        taskCount={state.tasks.length}
+        todaySessionCount={todayStudySessionCount}
+        onNavigate={handleNavigate}
       />
 
-      {/* Toast Notification */}
-      <AnimatePresence>
-        {toast && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            className="fixed right-5 bottom-5 z-50 flex max-w-sm items-center gap-2.5 rounded-2xl border bg-white px-4 py-3 text-xs font-medium shadow-lg"
-            style={{
-              borderColor: toast.kind === 'error' ? '#FECDD3' : '#A7F3D0',
-            }}
-          >
-            {toast.kind === 'error' ? (
-              <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
-            ) : (
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-            )}
-            <span className="text-[#17191C]">{toast.text}</span>
-            <button
-              type="button"
-              aria-label="Dismiss notification"
-              onClick={() => setToast(null)}
-              className="ml-1 text-[#8A909E] hover:text-[#17191C]"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Three-Column Soft Minimal DAYFLOW Workspace */}
-      <div className="mx-auto grid max-w-[1600px] grid-cols-1 gap-5 px-4 py-5 sm:px-6 xl:grid-cols-[340px_minmax(0,1fr)_320px]">
-        <TaskStudioColumn
-          tasks={state.tasks}
-          availability={state.availability}
-          commitments={state.commitments}
+      <div className="min-w-0 flex-1">
+        <HeaderBar
+          activePage={activePage}
           planningDate={state.planningDate}
+          planningMode={state.planningMode}
+          hasGeneratedSessions={state.activeSchedule.sessions.some((s) => s.kind === 'study')}
           isBusy={isBusy}
-          onChangePlanningDate={handleChangeDate}
-          onCreateTask={handleCreateTask}
-          onUpdateTask={handleUpdateTask}
-          onDeleteTask={handleDeleteTask}
-          onUpdateAvailability={handleUpdateAvailability}
-          onCreateCommitment={handleCreateCommitment}
-          onDeleteCommitment={handleDeleteCommitment}
-          onLoadSampleData={handleLoadSampleData}
-        />
-
-        <TimetableCanvas
-          view={view}
-          planningDate={state.planningDate}
-          schedule={state.activeSchedule}
-          tasks={state.tasks}
-          availability={state.availability}
-          selectedSessionId={selectedSessionId}
-          isBusy={isBusy}
-          onChangeView={setView}
-          onSelectDate={handleChangeDate}
-          onSelectSession={(session) => setSelectedSessionId(session.id)}
+          onChangeDate={handleChangeDate}
+          onChangeMode={handleChangeMode}
           onGenerate={handleGenerate}
-          onToggleComplete={handleToggleComplete}
-          onSkipSession={handleSkipSession}
-          onEditSession={(session) => setModal({ mode: 'edit', session })}
-          onMoveSessionMinutes={handleMoveSessionMinutes}
-          onRescheduleSession={handleRescheduleSession}
-          onDeleteSessionOnly={handleDeleteSessionOnly}
-          onAutoAddUnscheduled={handleAutoAddUnscheduled}
-          onManualAddUnscheduled={handleManualAddUnscheduled}
-          onEnableSplitAndRegenerate={handleEnableSplitAndRegenerate}
+          onSaveSchedule={() => void handleSaveSchedule()}
         />
 
-        <InsightsColumn
-          planningDate={state.planningDate}
-          schedule={state.activeSchedule}
-          savedSchedules={state.savedSchedules}
-          completionHistory={state.completionHistory}
-          selectedSession={selectedSession}
-          isBusy={isBusy}
-          onSaveSnapshot={handleSaveSchedule}
-          onLoadSnapshot={async (id) => {
-            await runAction(() => plannerApi.loadSavedSchedule(id), 'Restored saved schedule.');
-          }}
-          onDeleteSnapshot={async (id) => {
-            await runAction(() => plannerApi.deleteSavedSchedule(id), 'Deleted saved snapshot.');
-          }}
-          onEditSession={(session) => setModal({ mode: 'edit', session })}
-          onToggleComplete={handleToggleComplete}
-          onSkipSession={handleSkipSession}
-        />
+        {/* Toast Notification */}
+        <AnimatePresence>
+          {toast && (
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              className="fixed right-5 bottom-5 z-50 flex max-w-sm items-center gap-2.5 rounded-2xl border bg-white px-4 py-3 text-xs font-medium shadow-lg"
+              style={{
+                borderColor: toast.kind === 'error' ? '#FECDD3' : '#A7F3D0',
+              }}
+            >
+              {toast.kind === 'error' ? (
+                <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+              ) : (
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+              )}
+              <span className="text-[#17191C]">{toast.text}</span>
+              <button
+                type="button"
+                aria-label="Dismiss notification"
+                onClick={() => setToast(null)}
+                className="ml-1 text-[#8A909E] hover:text-[#17191C]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {activePage === 'overview' ? (
+          <OverviewPage
+            state={state}
+            isBusy={isBusy}
+            onOpenSmartPlanner={() => handleNavigate('smart-planner')}
+            onGeneratePlan={handleGenerate}
+            onLoadSampleData={handleLoadSampleData}
+            onToggleComplete={handleToggleComplete}
+          />
+        ) : (
+          /* Three-Column Soft Minimal DAYFLOW Smart Planner Workspace */
+          <div className="mx-auto grid max-w-[1600px] grid-cols-1 gap-4 px-4 py-5 sm:px-6 xl:grid-cols-[300px_minmax(0,1fr)_292px] 2xl:grid-cols-[336px_minmax(0,1fr)_316px]">
+            <TaskStudioColumn
+              tasks={state.tasks}
+              availability={state.availability}
+              commitments={state.commitments}
+              planningDate={state.planningDate}
+              isBusy={isBusy}
+              onChangePlanningDate={handleChangeDate}
+              onCreateTask={handleCreateTask}
+              onUpdateTask={handleUpdateTask}
+              onDeleteTask={handleDeleteTask}
+              onUpdateAvailability={handleUpdateAvailability}
+              onCreateCommitment={handleCreateCommitment}
+              onDeleteCommitment={handleDeleteCommitment}
+              onLoadSampleData={handleLoadSampleData}
+            />
+
+            <TimetableCanvas
+              view={view}
+              planningDate={state.planningDate}
+              schedule={state.activeSchedule}
+              tasks={state.tasks}
+              availability={state.availability}
+              selectedSessionId={selectedSessionId}
+              isBusy={isBusy}
+              onChangeView={setView}
+              onSelectDate={handleChangeDate}
+              onSelectSession={(session) => setSelectedSessionId(session.id)}
+              onGenerate={handleGenerate}
+              onToggleComplete={handleToggleComplete}
+              onSkipSession={handleSkipSession}
+              onEditSession={(session) => setModal({ mode: 'edit', session })}
+              onMoveSessionMinutes={handleMoveSessionMinutes}
+              onRescheduleSession={handleRescheduleSession}
+              onDeleteSessionOnly={handleDeleteSessionOnly}
+              onAutoAddUnscheduled={handleAutoAddUnscheduled}
+              onManualAddUnscheduled={handleManualAddUnscheduled}
+              onEnableSplitAndRegenerate={handleEnableSplitAndRegenerate}
+            />
+
+            <InsightsColumn
+              planningDate={state.planningDate}
+              schedule={state.activeSchedule}
+              savedSchedules={state.savedSchedules}
+              completionHistory={state.completionHistory}
+              selectedSession={selectedSession}
+              isBusy={isBusy}
+              onSaveSnapshot={handleSaveSchedule}
+              onLoadSnapshot={async (id) => {
+                await runAction(
+                  () => plannerApi.loadSavedSchedule(id),
+                  'Restored saved schedule.'
+                );
+              }}
+              onDeleteSnapshot={async (id) => {
+                await runAction(
+                  () => plannerApi.deleteSavedSchedule(id),
+                  'Deleted saved snapshot.'
+                );
+              }}
+              onEditSession={(session) => setModal({ mode: 'edit', session })}
+              onToggleComplete={handleToggleComplete}
+              onSkipSession={handleSkipSession}
+            />
+          </div>
+        )}
       </div>
 
       <SessionEditorModal

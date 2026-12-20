@@ -539,15 +539,22 @@ export class PlannerDatabase {
         id
       );
 
+    this.refreshActiveUnscheduledReasons();
     return this.getTaskById(id)!;
   }
 
   deleteTask(id: string): void {
     this.inTransaction(() => {
+      const affectedDates = this.db
+        .prepare("SELECT DISTINCT date FROM scheduled_sessions WHERE schedule_id = 'active' AND task_id = ? AND status != 'completed'")
+        .all(id) as unknown as Array<{ date: string }>;
       this.db
         .prepare("DELETE FROM scheduled_sessions WHERE schedule_id = 'active' AND task_id = ? AND status != 'completed'")
         .run(id);
       this.db.prepare('DELETE FROM tasks WHERE id = ?').run(id);
+      for (const row of affectedDates) {
+        this.pruneOrphanedBreaks(row.date);
+      }
       this.refreshActiveUnscheduledReasons();
     });
   }
@@ -707,6 +714,7 @@ export class PlannerDatabase {
         params.preserveCompleted !== false && existingActive
           ? existingActive.sessions.filter((s) => s.kind === 'study' && s.status === 'completed')
           : [];
+      const preservedIds = new Set(preserveCompletedSessions.map((p) => p.id));
 
       const now = new Date().toISOString();
       const generated = generateSchedule({
@@ -731,8 +739,19 @@ export class PlannerDatabase {
         `)
         .run(params.planningDate, params.mode, JSON.stringify(generated.unscheduledTasks), now);
 
-      // Preserve completion_history session links only if kept, clear active sessions and insert new ones
-      this.db.prepare("DELETE FROM scheduled_sessions WHERE schedule_id = 'active'").run();
+      // Keep preserved completed session rows in place so completion_history.session_id stays linked
+      // and completed sessions on other dates are never lost when regenerating a single day.
+      if (params.preserveCompleted !== false) {
+        this.db
+          .prepare("DELETE FROM scheduled_sessions WHERE schedule_id = 'active' AND status != 'completed'")
+          .run();
+      } else {
+        this.db.prepare("DELETE FROM scheduled_sessions WHERE schedule_id = 'active'").run();
+      }
+
+      const updatePartInfo = this.db.prepare(`
+        UPDATE scheduled_sessions SET part_index = ?, total_parts = ?, updated_at = ? WHERE id = ?
+      `);
 
       const insertSession = this.db.prepare(`
         INSERT INTO scheduled_sessions (
@@ -744,10 +763,11 @@ export class PlannerDatabase {
       `);
 
       for (const s of generated.sessions) {
-        const sessionId =
-          s.status === 'completed' && preserveCompletedSessions.some((p) => p.id === s.id)
-            ? s.id
-            : `${s.id}-${randomUUID().slice(0, 8)}`;
+        if (s.status === 'completed' && preservedIds.has(s.id)) {
+          updatePartInfo.run(s.partIndex, s.totalParts, now, s.id);
+          continue;
+        }
+        const sessionId = `${s.id}-${randomUUID().slice(0, 8)}`;
         insertSession.run(
           sessionId,
           'active',
@@ -832,6 +852,9 @@ export class PlannerDatabase {
             ? null
             : existing.completedAt;
 
+      const normalizedStart = minutesToTime(timeToMinutes(nextStartTime));
+      const normalizedEnd = minutesToTime(timeToMinutes(nextEndTime));
+
       this.db
         .prepare(`
           UPDATE scheduled_sessions SET
@@ -848,8 +871,8 @@ export class PlannerDatabase {
         `)
         .run(
           nextDate,
-          minutesToTime(timeToMinutes(nextStartTime)),
-          minutesToTime(timeToMinutes(nextEndTime)),
+          normalizedStart,
+          normalizedEnd,
           nextDuration,
           patch.notes ?? existing.notes,
           patch.title?.trim() || existing.title,
@@ -858,6 +881,20 @@ export class PlannerDatabase {
           now,
           sessionId
         );
+
+      // Remove any stale or orphaned break cards on that day after moving/resizing/skipping
+      if (
+        existing.kind === 'study' &&
+        (patch.date !== undefined ||
+          patch.startTime !== undefined ||
+          patch.endTime !== undefined ||
+          patch.status === 'skipped')
+      ) {
+        this.pruneOrphanedBreaks(existing.date);
+        if (nextDate !== existing.date) {
+          this.pruneOrphanedBreaks(nextDate);
+        }
+      }
 
       if (existing.kind === 'study' && patch.status && patch.status !== existing.status) {
         const action: CompletionHistoryEntry['action'] =
@@ -883,6 +920,12 @@ export class PlannerDatabase {
             action,
             now
           );
+        this.refreshActiveUnscheduledReasons(
+          patch.status === 'skipped' ? (existing.taskId ?? undefined) : undefined,
+          patch.status === 'skipped'
+            ? 'Session was skipped — original task preserved and ready to reschedule.'
+            : undefined
+        );
       }
 
       this.db.prepare("UPDATE schedules SET updated_at = ? WHERE id = 'active'").run(now);
@@ -899,6 +942,9 @@ export class PlannerDatabase {
         throw new Error(`Session not found: ${sessionId}`);
       }
       this.db.prepare('DELETE FROM scheduled_sessions WHERE id = ?').run(sessionId);
+      if (row.kind === 'study') {
+        this.pruneOrphanedBreaks(row.date);
+      }
       this.refreshActiveUnscheduledReasons(row.task_id ?? undefined);
       return this.getSchedulePlan('active')!;
     });
@@ -924,7 +970,13 @@ export class PlannerDatabase {
         : undefined;
 
       const scheduledForTask = active.sessions
-        .filter((s) => s.kind === 'study' && s.taskId === task.id && s.id !== params.sessionId)
+        .filter(
+          (s) =>
+            s.kind === 'study' &&
+            s.taskId === task.id &&
+            s.id !== params.sessionId &&
+            s.status !== 'skipped'
+        )
         .reduce((acc, s) => acc + s.durationMinutes, 0);
 
       const duration = targetSession
@@ -1014,12 +1066,44 @@ export class PlannerDatabase {
           );
       }
 
+      // Remove stale break blocks overlapping the newly placed/rescheduled slot
+      if (targetDate && targetStart && targetEnd) {
+        this.pruneOrphanedBreaks(targetDate);
+      }
+      if (targetSession && targetDate && targetSession.date !== targetDate) {
+        this.pruneOrphanedBreaks(targetSession.date);
+      }
+
       this.refreshActiveUnscheduledReasons();
       return this.getSchedulePlan('active')!;
     });
   }
 
-  private refreshActiveUnscheduledReasons(recentlyRemovedTaskId?: string): void {
+  private pruneOrphanedBreaks(date: string): void {
+    const daySessions = this.db
+      .prepare("SELECT * FROM scheduled_sessions WHERE schedule_id = 'active' AND date = ? ORDER BY start_time ASC")
+      .all(date) as unknown as SessionRow[];
+    const studies = daySessions.filter((s) => s.kind === 'study' && s.status !== 'skipped');
+    const breaks = daySessions.filter((s) => s.kind === 'break');
+
+    for (const brk of breaks) {
+      const bStart = timeToMinutes(brk.start_time);
+      const bEnd = timeToMinutes(brk.end_time);
+      const hasStudyBefore = studies.some((s) => timeToMinutes(s.end_time) <= bStart);
+      const hasStudyAfter = studies.some((s) => timeToMinutes(s.start_time) >= bEnd);
+      const overlapsStudy = studies.some(
+        (s) => timeToMinutes(s.start_time) < bEnd && timeToMinutes(s.end_time) > bStart
+      );
+      if (overlapsStudy || !hasStudyBefore || !hasStudyAfter) {
+        this.db.prepare('DELETE FROM scheduled_sessions WHERE id = ?').run(brk.id);
+      }
+    }
+  }
+
+  private refreshActiveUnscheduledReasons(
+    recentlyAffectedTaskId?: string,
+    customReasonMessage?: string
+  ): void {
     const active = this.getSchedulePlan('active');
     if (!active) return;
 
@@ -1046,7 +1130,7 @@ export class PlannerDatabase {
       if (unscheduled <= 0) continue;
 
       const prev = existingReasonsByTask.get(task.id);
-      const isManuallyRemoved = task.id === recentlyRemovedTaskId;
+      const isAffected = task.id === recentlyAffectedTaskId;
       updatedUnscheduled.push({
         taskId: task.id,
         title: task.title,
@@ -1058,8 +1142,8 @@ export class PlannerDatabase {
         unscheduledMinutes: unscheduled,
         allowSplit: task.allowSplit,
         reasonCode: prev?.reasonCode ?? 'INSUFFICIENT_AVAILABLE_TIME',
-        reasonMessage: isManuallyRemoved
-          ? 'Session removed from timetable — original task preserved and ready to add back.'
+        reasonMessage: isAffected
+          ? customReasonMessage ?? 'Session removed from timetable — original task preserved and ready to add back.'
           : prev?.reasonMessage ?? 'Not currently placed in the active timetable.',
       });
     }

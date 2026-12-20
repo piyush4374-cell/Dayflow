@@ -9,8 +9,10 @@ import {
 } from 'lucide-react';
 import { addDaysIso, formatDateShort, getTodayIsoDate } from '../../shared/time';
 import type { PlanningMode } from '../../shared/types';
+import type { AppPage } from './SidebarNav';
 
 interface HeaderBarProps {
+  activePage: AppPage;
   planningDate: string;
   planningMode: PlanningMode;
   hasGeneratedSessions: boolean;
@@ -22,6 +24,7 @@ interface HeaderBarProps {
 }
 
 export function HeaderBar({
+  activePage,
   planningDate,
   planningMode,
   hasGeneratedSessions,
@@ -32,26 +35,31 @@ export function HeaderBar({
   onSaveSchedule,
 }: HeaderBarProps) {
   const stepDays = planningMode === 'weekly' ? 7 : 1;
+  const pageTitle = activePage === 'overview' ? 'Overview' : 'Smart Planner';
+  const pageSubtitle =
+    activePage === 'overview'
+      ? 'Real-time study progress, deadlines, and daily snapshot'
+      : 'Deterministic automatic study scheduling · Three-column workspace';
 
   return (
     <header className="sticky top-0 z-30 border-b border-[#E7E3DA] bg-[#FAF8F5]/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm shadow-emerald-600/20">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm shadow-emerald-600/20 lg:hidden">
             <Sparkles className="h-4 w-4" />
           </div>
           <div>
             <div className="flex items-center gap-2">
               <span className="font-display text-lg font-bold tracking-tight text-[#17191C]">
-                DAYFLOW
+                {pageTitle}
               </span>
-              <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
-                Smart Study Planner
-              </span>
+              {activePage === 'smart-planner' && (
+                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+                  Study Engine
+                </span>
+              )}
             </div>
-            <p className="text-xs text-[#6B7280]">
-              Deterministic study scheduling · Soft Minimal workspace
-            </p>
+            <p className="text-xs text-[#6B7280]">{pageSubtitle}</p>
           </div>
         </div>
 

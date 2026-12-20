@@ -180,4 +180,61 @@ describe('DAYFLOW SQLite Persistence & API Integration', () => {
       db.close();
     }
   });
+
+  it('prevents duplicate sessions on repeated regeneration, preserves completion_history FK, cleans stale breaks on move, and handles skipped rescheduling', () => {
+    const db = new PlannerDatabase(':memory:');
+    try {
+      const t1 = db.createTask({
+        title: 'Task One',
+        estimatedMinutes: 60,
+        priority: 'Urgent',
+        deadline: '2026-12-21',
+      });
+      const t2 = db.createTask({
+        title: 'Task Two',
+        estimatedMinutes: 60,
+        priority: 'High',
+        deadline: '2026-12-21',
+      });
+
+      const first = db.generateActiveSchedule({ planningDate: '2026-12-21', mode: 'daily' });
+      const studies1 = first.sessions.filter((s) => s.kind === 'study');
+      expect(studies1).toHaveLength(2);
+      expect(first.sessions.filter((s) => s.kind === 'break')).toHaveLength(1);
+
+      // Complete Task One and verify completion_history link stays intact across regeneration
+      db.updateSession(studies1[0].id, { status: 'completed' });
+      const regen1 = db.generateActiveSchedule({ planningDate: '2026-12-21', mode: 'daily' });
+      const regen2 = db.generateActiveSchedule({ planningDate: '2026-12-21', mode: 'daily' });
+
+      expect(regen1.sessions.filter((s) => s.kind === 'study')).toHaveLength(2);
+      expect(regen2.sessions.filter((s) => s.kind === 'study')).toHaveLength(2);
+      const historyAfterRegen = db.listCompletionHistory();
+      expect(historyAfterRegen).toHaveLength(1);
+      expect(historyAfterRegen[0].sessionId).toBe(studies1[0].id);
+
+      // Moving Task Two onto the break slot cleans up the stale overlapping break
+      const s2 = regen2.sessions.find((s) => s.taskId === t2.id)!;
+      const brk = regen2.sessions.find((s) => s.kind === 'break')!;
+      const movedOntoBreak = db.updateSession(s2.id, {
+        startTime: brk.startTime,
+        endTime: '10:00',
+      });
+      expect(movedOntoBreak.sessions.filter((s) => s.kind === 'break')).toHaveLength(0);
+
+      // Skipping Task Two records completion_history and surfaces it in unscheduledTasks
+      const afterSkip = db.updateSession(s2.id, { status: 'skipped' });
+      expect(db.listCompletionHistory().some((h) => h.action === 'skipped')).toBe(true);
+      const skippedReason = afterSkip.unscheduledTasks.find((u) => u.taskId === t2.id);
+      expect(skippedReason).toBeDefined();
+      expect(skippedReason?.unscheduledMinutes).toBe(60);
+
+      // Updating Task One duration refreshes unscheduledTasks immediately
+      db.updateTask(t1.id, { estimatedMinutes: 120 });
+      const updatedState = db.getBootstrapState();
+      expect(updatedState.activeSchedule.unscheduledTasks.find((u) => u.taskId === t1.id)?.unscheduledMinutes).toBe(60);
+    } finally {
+      db.close();
+    }
+  });
 });

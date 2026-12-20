@@ -82,16 +82,16 @@ export function InsightsColumn({
           )}
         </div>
 
-        <div className="flex items-center gap-4 rounded-2xl border border-[#EFECE4] bg-[#FAF8F5] p-3.5">
-          <div className="relative flex h-24 w-24 shrink-0 items-center justify-center">
-            <svg className="h-24 w-24 -rotate-90" viewBox="0 0 96 96">
+        <div className="flex items-center gap-3.5 rounded-2xl border border-[#EFECE4] bg-[#FAF8F5] p-3.5">
+          <div className="relative flex h-20 w-20 shrink-0 items-center justify-center">
+            <svg className="h-20 w-20 -rotate-90" viewBox="0 0 96 96">
               <circle
                 cx="48"
                 cy="48"
                 r={ringRadius}
                 fill="none"
                 stroke="#E7E3DA"
-                strokeWidth="7"
+                strokeWidth="7.5"
               />
               <motion.circle
                 cx="48"
@@ -99,7 +99,7 @@ export function InsightsColumn({
                 r={ringRadius}
                 fill="none"
                 stroke="#059669"
-                strokeWidth="7"
+                strokeWidth="7.5"
                 strokeLinecap="round"
                 strokeDasharray={ringCircumference}
                 initial={{ strokeDashoffset: ringCircumference }}
@@ -110,7 +110,7 @@ export function InsightsColumn({
             <div className="absolute text-center">
               <span
                 data-testid="daily-completion-percentage"
-                className="font-display text-lg font-bold text-[#17191C] tabular-nums"
+                className="font-display text-base font-bold text-[#17191C] tabular-nums"
               >
                 {dailyProgress.completionPercentage}%
               </span>
@@ -120,39 +120,39 @@ export function InsightsColumn({
             </div>
           </div>
 
-          <div className="flex-1 space-y-1.5 text-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-[#6B7280]">Completed Sessions</span>
+          <div className="min-w-0 flex-1 space-y-2 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[#6B7280]">Sessions</span>
               <span
                 data-testid="completed-sessions-count"
-                className="font-semibold text-[#17191C] tabular-nums"
+                className="shrink-0 whitespace-nowrap font-semibold text-[#17191C] tabular-nums"
               >
                 {dailyProgress.completedSessions} / {dailyProgress.totalSessions}
               </span>
             </div>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-[#6B7280]">Planned Study</span>
               <span
                 data-testid="total-planned-time"
-                className="font-semibold text-[#17191C] tabular-nums"
+                className="shrink-0 whitespace-nowrap font-semibold text-[#17191C] tabular-nums"
               >
                 {formatDuration(dailyProgress.totalPlannedMinutes)}
               </span>
             </div>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-[#6B7280]">Completed Time</span>
               <span
                 data-testid="completed-study-time"
-                className="font-semibold text-emerald-700 tabular-nums"
+                className="shrink-0 whitespace-nowrap font-semibold text-emerald-700 tabular-nums"
               >
                 {formatDuration(dailyProgress.completedMinutes)}
               </span>
             </div>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-[#6B7280]">Remaining Time</span>
               <span
                 data-testid="remaining-study-time"
-                className="font-semibold text-[#17191C] tabular-nums"
+                className="shrink-0 whitespace-nowrap font-semibold text-[#17191C] tabular-nums"
               >
                 {formatDuration(dailyProgress.remainingMinutes)}
               </span>

@@ -103,7 +103,10 @@ export function TaskStudioColumn({
   const [dayPeriods, setDayPeriods] = useState<StudyPeriod[]>(
     currentDaySetting?.preferredPeriods ?? ['Morning', 'Afternoon', 'Evening']
   );
-  const [availabilityMessage, setAvailabilityMessage] = useState<string | null>(null);
+  const [availabilityMessage, setAvailabilityMessage] = useState<{
+    kind: 'success' | 'error';
+    text: string;
+  } | null>(null);
 
   // Fixed commitment form state
   const [commitTitle, setCommitTitle] = useState('');
@@ -223,9 +226,12 @@ export function TaskStudioColumn({
         preferredBreakMinutes: Number(dayBreak),
         preferredPeriods: dayPeriods,
       });
-      setAvailabilityMessage(`Saved ${WEEKDAY_NAMES[selectedWeekday]} settings.`);
+      setAvailabilityMessage({
+        kind: 'success',
+        text: `Saved ${WEEKDAY_NAMES[selectedWeekday]} settings.`,
+      });
     } catch (err) {
-      setAvailabilityMessage((err as Error).message);
+      setAvailabilityMessage({ kind: 'error', text: (err as Error).message });
     }
   };
 
@@ -242,9 +248,12 @@ export function TaskStudioColumn({
           preferredPeriods: dayPeriods,
         });
       }
-      setAvailabilityMessage('Applied settings to all 7 weekdays.');
+      setAvailabilityMessage({
+        kind: 'success',
+        text: 'Applied settings to all 7 weekdays.',
+      });
     } catch (err) {
-      setAvailabilityMessage((err as Error).message);
+      setAvailabilityMessage({ kind: 'error', text: (err as Error).message });
     }
   };
 
@@ -345,7 +354,7 @@ export function TaskStudioColumn({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 items-end gap-2.5">
                 <div>
                   <label
                     htmlFor="task-category"
@@ -612,8 +621,8 @@ export function TaskStudioColumn({
 
           {/* Task Queue */}
           <section className="rounded-2xl border border-[#E7E3DA] bg-white p-4 shadow-2xs">
-            <div className="mb-3 flex items-center justify-between">
-              <div>
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <div className="min-w-0">
                 <h2 className="font-display text-sm font-semibold text-[#17191C]">
                   Task Queue
                 </h2>
@@ -626,9 +635,9 @@ export function TaskStudioColumn({
                   type="button"
                   disabled={isBusy}
                   onClick={onLoadSampleData}
-                  className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700 hover:bg-emerald-100"
+                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-medium text-emerald-700 hover:bg-emerald-100"
                 >
-                  <Sparkles className="h-3 w-3" />
+                  <Sparkles className="h-3 w-3 shrink-0" />
                   <span>Load Sample</span>
                 </button>
               )}
@@ -844,16 +853,16 @@ export function TaskStudioColumn({
                     htmlFor="avail-limit"
                     className="mb-1 block text-xs font-medium text-[#525866]"
                   >
-                    Daily Limit ({formatDuration(dayLimit)})
+                    Max Daily Hours ({dayLimit}m)
                   </label>
                   <input
                     id="avail-limit"
                     type="number"
                     min={0}
-                    max={960}
-                    step={15}
-                    value={dayLimit}
-                    onChange={(e) => setDayLimit(Number(e.target.value))}
+                    max={16}
+                    step={0.5}
+                    value={Number((dayLimit / 60).toFixed(2))}
+                    onChange={(e) => setDayLimit(Math.max(0, Math.round(Number(e.target.value) * 60)))}
                     className="w-full rounded-xl border border-[#E5E1D8] bg-[#FAF8F5] px-2.5 py-1.5 text-xs text-[#17191C] tabular-nums focus:border-emerald-500 focus:bg-white focus:outline-none"
                   />
                 </div>
@@ -903,7 +912,15 @@ export function TaskStudioColumn({
               </div>
 
               {availabilityMessage && (
-                <p className="text-[11px] font-medium text-emerald-700">{availabilityMessage}</p>
+                <p
+                  className={`text-[11px] font-medium ${
+                    availabilityMessage.kind === 'error'
+                      ? 'text-rose-700'
+                      : 'text-emerald-700'
+                  }`}
+                >
+                  {availabilityMessage.text}
+                </p>
               )}
 
               <div className="flex gap-2">

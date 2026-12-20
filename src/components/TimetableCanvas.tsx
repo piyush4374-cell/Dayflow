@@ -363,7 +363,7 @@ export function TimetableCanvas({
             {[
               { id: 'timeline' as const, label: 'Daily Timeline', Icon: CalendarDays },
               { id: 'weekly' as const, label: 'Weekly Calendar', Icon: CalendarRange },
-              { id: 'list' as const, label: 'Ordered List', Icon: ListOrdered },
+              { id: 'list' as const, label: 'Task List', Icon: ListOrdered },
             ].map(({ id, label, Icon }) => {
               const active = view === id;
               return (
@@ -434,7 +434,7 @@ export function TimetableCanvas({
           )}
 
           {view === 'weekly' && (
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-7">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-7">
               {weekDates.map((dateStr) => {
                 const wd = getWeekdayFromIso(dateStr);
                 const avail = availability.find((a) => a.weekday === wd);
