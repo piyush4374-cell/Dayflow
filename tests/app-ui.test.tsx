@@ -1,0 +1,126 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createPlannerApp } from '../server/app';
+import { PlannerDatabase } from '../server/db';
+import { App } from '../src/App';
+import { dispatchToExpressApp } from './test-helpers';
+
+function setupLiveApiBackedFetch(db: PlannerDatabase) {
+  const app = createPlannerApp(db);
+  const originalFetch = globalThis.fetch;
+
+  vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input.toString();
+    if (url.startsWith('/api/')) {
+      return dispatchToExpressApp(
+        app,
+        init?.method ?? 'GET',
+        url,
+        typeof init?.body === 'string' ? init.body : undefined
+      );
+    }
+    return originalFetch(input, init);
+  });
+
+  return () => {
+    vi.unstubAllGlobals();
+  };
+}
+
+describe('DAYFLOW UI End-to-End Integration & Refresh Persistence', () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('creates tasks, generates timetable, tracks progress, deletes session while keeping task, and survives page refresh', async () => {
+    const db = new PlannerDatabase(':memory:');
+    const teardown = setupLiveApiBackedFetch(db);
+
+    try {
+      const firstMount = render(<App />);
+
+      await waitFor(() => {
+        expect(screen.getByText('Study Timetable')).toBeInTheDocument();
+      });
+
+      // Add a study task via the Task Creation UI
+      fireEvent.change(screen.getByLabelText('Task Title'), {
+        target: { value: 'Distributed Systems Notes' },
+      });
+      fireEvent.change(screen.getByLabelText('Estimated Duration (min)'), {
+        target: { value: '60' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: /Add Task to Queue/i }));
+
+      await waitFor(() => {
+        expect(screen.getByText('Distributed Systems Notes')).toBeInTheDocument();
+      });
+
+      // Generate study plan using exact header button
+      fireEvent.click(screen.getByRole('button', { name: /^Generate Plan$/i }));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('total-planned-time')).toHaveTextContent('1h');
+      });
+
+      // Mark session completed and verify live progress tracking
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Mark Distributed Systems Notes completed' })
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('daily-completion-percentage')).toHaveTextContent('100%');
+        expect(screen.getByTestId('completed-sessions-count')).toHaveTextContent('1 / 1');
+      });
+
+      // Switch views: Weekly Calendar and Ordered List
+      const weeklyTab = screen.getByRole('tab', { name: /Weekly Calendar/i });
+      fireEvent.click(weeklyTab);
+      expect(weeklyTab).toHaveAttribute('aria-selected', 'true');
+      expect(screen.getAllByText('Distributed Systems Notes').length).toBeGreaterThanOrEqual(2);
+
+      const listTab = screen.getByRole('tab', { name: /Ordered List/i });
+      fireEvent.click(listTab);
+      expect(listTab).toHaveAttribute('aria-selected', 'true');
+      expect(screen.getAllByText('Distributed Systems Notes').length).toBeGreaterThanOrEqual(2);
+
+      // Switch back to timeline and save snapshot
+      fireEvent.click(screen.getByRole('tab', { name: /Daily Timeline/i }));
+      fireEvent.click(screen.getByRole('button', { name: /^Save Schedule$/i }));
+
+      await waitFor(() => {
+        expect(screen.getByText(/Daily Plan \(/i)).toBeInTheDocument();
+      });
+
+      // Simulate page refresh by unmounting and remounting <App /> against the persisted DB
+      firstMount.unmount();
+      render(<App />);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('daily-completion-percentage')).toHaveTextContent('100%');
+        expect(screen.getByTestId('completed-sessions-count')).toHaveTextContent('1 / 1');
+      });
+
+      // Delete session without deleting original task
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Delete session Distributed Systems Notes' })
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText(/Unscheduled Tasks \(1\)/i)).toBeInTheDocument();
+        expect(screen.getByText('Tasks (1)')).toBeInTheDocument();
+      });
+
+      // Add unscheduled task back into timetable
+      fireEvent.click(screen.getByRole('button', { name: /Auto-Add/i }));
+
+      await waitFor(() => {
+        expect(screen.queryByText(/Unscheduled Tasks/i)).not.toBeInTheDocument();
+        expect(screen.getByTestId('total-planned-time')).toHaveTextContent('1h');
+      });
+    } finally {
+      teardown();
+      db.close();
+    }
+  });
+});

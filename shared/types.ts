@@ -1,0 +1,170 @@
+export type Priority = 'Low' | 'Medium' | 'High' | 'Urgent';
+
+export type PreferredTime = 'Morning' | 'Afternoon' | 'Evening' | 'Any time';
+
+export type StudyPeriod = 'Morning' | 'Afternoon' | 'Evening';
+
+export type Difficulty = 'Easy' | 'Medium' | 'Hard';
+
+export type PlanningMode = 'daily' | 'weekly';
+
+export type SessionKind = 'study' | 'break' | 'commitment';
+
+export type SessionStatus = 'planned' | 'completed' | 'skipped';
+
+export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
+export interface StudyTask {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  estimatedMinutes: number;
+  priority: Priority;
+  deadline: string | null;
+  preferredTime: PreferredTime;
+  difficulty: Difficulty;
+  fixedStartTime: string | null;
+  fixedDate: string | null;
+  allowSplit: boolean;
+  breakDurationMinutes: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateStudyTaskInput {
+  title: string;
+  description?: string;
+  category?: string;
+  estimatedMinutes: number;
+  priority?: Priority;
+  deadline?: string | null;
+  preferredTime?: PreferredTime;
+  difficulty?: Difficulty;
+  fixedStartTime?: string | null;
+  fixedDate?: string | null;
+  allowSplit?: boolean;
+  breakDurationMinutes?: number | null;
+}
+
+export interface WeekdayAvailability {
+  weekday: Weekday;
+  enabled: boolean;
+  startTime: string;
+  endTime: string;
+  dailyStudyLimitMinutes: number;
+  preferredBreakMinutes: number;
+  preferredPeriods: StudyPeriod[];
+  updatedAt: string;
+}
+
+export interface FixedCommitment {
+  id: string;
+  title: string;
+  date: string | null;
+  weekday: Weekday | null;
+  startTime: string;
+  endTime: string;
+  category: string;
+  createdAt: string;
+}
+
+export interface CreateFixedCommitmentInput {
+  title: string;
+  date?: string | null;
+  weekday?: Weekday | null;
+  startTime: string;
+  endTime: string;
+  category?: string;
+}
+
+export interface ScheduledSession {
+  id: string;
+  scheduleId: string;
+  taskId: string | null;
+  kind: SessionKind;
+  title: string;
+  category: string;
+  priority: Priority | null;
+  date: string;
+  startTime: string;
+  endTime: string;
+  durationMinutes: number;
+  status: SessionStatus;
+  partIndex: number | null;
+  totalParts: number | null;
+  matchedPreferredTime: boolean;
+  notes: string;
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type UnscheduledReasonCode =
+  | 'NO_AVAILABLE_DAYS'
+  | 'PAST_DEADLINE'
+  | 'FIXED_TIME_CONFLICT'
+  | 'FIXED_TIME_OUTSIDE_HOURS'
+  | 'DAILY_LIMIT_REACHED'
+  | 'NO_CONTIGUOUS_SLOT'
+  | 'INSUFFICIENT_AVAILABLE_TIME';
+
+export interface UnscheduledTaskReason {
+  taskId: string;
+  title: string;
+  category: string;
+  priority: Priority;
+  deadline: string | null;
+  estimatedMinutes: number;
+  scheduledMinutes: number;
+  unscheduledMinutes: number;
+  allowSplit: boolean;
+  reasonCode: UnscheduledReasonCode;
+  reasonMessage: string;
+}
+
+export interface SchedulePlan {
+  id: string;
+  name: string;
+  planningDate: string;
+  mode: PlanningMode;
+  isSaved: boolean;
+  sessions: ScheduledSession[];
+  unscheduledTasks: UnscheduledTaskReason[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CompletionHistoryEntry {
+  id: string;
+  sessionId: string | null;
+  taskId: string | null;
+  taskTitle: string;
+  category: string;
+  date: string;
+  durationMinutes: number;
+  action: 'completed' | 'skipped' | 'reopened';
+  recordedAt: string;
+}
+
+export interface ProgressMetrics {
+  totalPlannedMinutes: number;
+  completedMinutes: number;
+  remainingMinutes: number;
+  skippedMinutes: number;
+  totalSessions: number;
+  completedSessions: number;
+  skippedSessions: number;
+  completionPercentage: number;
+}
+
+export interface PlannerBootstrapState {
+  tasks: StudyTask[];
+  availability: WeekdayAvailability[];
+  commitments: FixedCommitment[];
+  activeSchedule: SchedulePlan;
+  savedSchedules: SchedulePlan[];
+  completionHistory: CompletionHistoryEntry[];
+  planningDate: string;
+  planningMode: PlanningMode;
+}

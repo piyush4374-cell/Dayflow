@@ -1,0 +1,493 @@
+import { AnimatePresence, motion } from 'framer-motion';
+import { AlertCircle, CheckCircle2, Loader2, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { addDaysIso, minutesToTime, timeToMinutes } from '../shared/time';
+import type {
+  CreateFixedCommitmentInput,
+  CreateStudyTaskInput,
+  PlannerBootstrapState,
+  PlanningMode,
+  ScheduledSession,
+  UnscheduledTaskReason,
+  Weekday,
+  WeekdayAvailability,
+} from '../shared/types';
+import { HeaderBar } from './components/HeaderBar';
+import { InsightsColumn } from './components/InsightsColumn';
+import { SessionEditorModal, type SessionModalState } from './components/SessionEditorModal';
+import { TaskStudioColumn } from './components/TaskStudioColumn';
+import { TimetableCanvas, type TimetableView } from './components/TimetableCanvas';
+import { plannerApi } from './lib/api';
+
+interface ToastMessage {
+  kind: 'success' | 'error';
+  text: string;
+}
+
+export function App() {
+  const [state, setState] = useState<PlannerBootstrapState | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isBusy, setIsBusy] = useState(false);
+  const [view, setView] = useState<TimetableView>('timeline');
+  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
+  const [modal, setModal] = useState<SessionModalState>(null);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  const showToast = useCallback((kind: ToastMessage['kind'], text: string) => {
+    setToast({ kind, text });
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  const loadInitialState = useCallback(async () => {
+    try {
+      const data = await plannerApi.fetchState();
+      setState(data);
+      if (data.planningMode === 'weekly') {
+        setView('weekly');
+      }
+    } catch (err) {
+      showToast('error', (err as Error).message || 'Failed to load DAYFLOW data.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [showToast]);
+
+  useEffect(() => {
+    void loadInitialState();
+  }, [loadInitialState]);
+
+  const runAction = useCallback(
+    async (action: () => Promise<{ state: PlannerBootstrapState }>, successMsg?: string) => {
+      setIsBusy(true);
+      try {
+        const result = await action();
+        setState(result.state);
+        if (successMsg) showToast('success', successMsg);
+        return true;
+      } catch (err) {
+        showToast('error', (err as Error).message || 'Action failed.');
+        return false;
+      } finally {
+        setIsBusy(false);
+      }
+    },
+    [showToast]
+  );
+
+  const selectedSession = useMemo(() => {
+    if (!state || !selectedSessionId) return null;
+    return state.activeSchedule.sessions.find((s) => s.id === selectedSessionId) ?? null;
+  }, [state, selectedSessionId]);
+
+  const handleChangeDate = async (nextDate: string) => {
+    await runAction(() => plannerApi.updatePreferences({ planningDate: nextDate }));
+  };
+
+  const handleChangeMode = async (mode: PlanningMode) => {
+    if (mode === 'weekly') {
+      setView('weekly');
+    } else if (view === 'weekly') {
+      setView('timeline');
+    }
+    await runAction(() => plannerApi.updatePreferences({ planningMode: mode }));
+  };
+
+  const handleGenerate = async () => {
+    if (!state) return;
+    await runAction(
+      () =>
+        plannerApi.generateSchedule({
+          planningDate: state.planningDate,
+          mode: state.planningMode,
+          preserveCompleted: true,
+        }),
+      `Generated ${state.planningMode} study timetable.`
+    );
+  };
+
+  const handleSaveSchedule = async (name?: string) => {
+    await runAction(() => plannerApi.saveSchedule(name), 'Saved schedule snapshot.');
+  };
+
+  const handleCreateTask = async (input: CreateStudyTaskInput) => {
+    setIsBusy(true);
+    try {
+      const res = await plannerApi.createTask(input);
+      setState(res.state);
+      showToast('success', `Added "${input.title}" to queue.`);
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleUpdateTask = async (id: string, patch: Partial<CreateStudyTaskInput>) => {
+    setIsBusy(true);
+    try {
+      const res = await plannerApi.updateTask(id, patch);
+      setState(res.state);
+      showToast('success', 'Updated study task.');
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleDeleteTask = async (id: string) => {
+    await runAction(() => plannerApi.deleteTask(id), 'Deleted task from queue.');
+  };
+
+  const handleUpdateAvailability = async (
+    weekday: Weekday,
+    patch: Partial<Omit<WeekdayAvailability, 'weekday' | 'updatedAt'>>
+  ) => {
+    setIsBusy(true);
+    try {
+      const res = await plannerApi.updateAvailability(weekday, patch);
+      setState(res.state);
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleCreateCommitment = async (input: CreateFixedCommitmentInput) => {
+    setIsBusy(true);
+    try {
+      const res = await plannerApi.createCommitment(input);
+      setState(res.state);
+      showToast('success', `Added commitment "${input.title}".`);
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleDeleteCommitment = async (id: string) => {
+    await runAction(() => plannerApi.deleteCommitment(id), 'Removed commitment.');
+  };
+
+  const handleToggleComplete = async (session: ScheduledSession) => {
+    const nextStatus = session.status === 'completed' ? 'planned' : 'completed';
+    await runAction(
+      () => plannerApi.updateSession(session.id, { status: nextStatus }),
+      nextStatus === 'completed' ? `Completed "${session.title}".` : `Reopened "${session.title}".`
+    );
+  };
+
+  const handleSkipSession = async (session: ScheduledSession) => {
+    await runAction(
+      () => plannerApi.updateSession(session.id, { status: 'skipped' }),
+      `Skipped "${session.title}".`
+    );
+  };
+
+  const handleMoveSessionMinutes = async (session: ScheduledSession, deltaMinutes: number) => {
+    const nextStartMin = timeToMinutes(session.startTime) + deltaMinutes;
+    const nextEndMin = timeToMinutes(session.endTime) + deltaMinutes;
+    if (nextStartMin < 0 || nextEndMin > 24 * 60) {
+      showToast('error', 'Cannot move session outside the day boundaries.');
+      return;
+    }
+    await runAction(
+      () =>
+        plannerApi.updateSession(session.id, {
+          startTime: minutesToTime(nextStartMin),
+          endTime: minutesToTime(nextEndMin),
+        }),
+      `Moved "${session.title}" to ${minutesToTime(nextStartMin)}.`
+    );
+  };
+
+  const handleRescheduleSession = async (session: ScheduledSession) => {
+    if (!session.taskId) return;
+    await runAction(
+      () =>
+        plannerApi.rescheduleTask({
+          taskId: session.taskId!,
+          sessionId: session.id,
+        }),
+      `Rescheduled "${session.title}" to next open slot.`
+    );
+  };
+
+  const handleDeleteSessionOnly = async (session: ScheduledSession) => {
+    await runAction(
+      () => plannerApi.deleteSession(session.id),
+      `Removed session from timetable (original task preserved).`
+    );
+    if (selectedSessionId === session.id) {
+      setSelectedSessionId(null);
+    }
+  };
+
+  const handleAutoAddUnscheduled = async (taskId: string) => {
+    await runAction(
+      () => plannerApi.rescheduleTask({ taskId }),
+      'Placed unscheduled task into next available slot.'
+    );
+  };
+
+  const handleManualAddUnscheduled = (item: UnscheduledTaskReason) => {
+    if (!state) return;
+    const task = state.tasks.find((t) => t.id === item.taskId);
+    if (!task) return;
+    setModal({ mode: 'add-unscheduled', task, unscheduled: item });
+  };
+
+  const handleEnableSplitAndRegenerate = async (taskId: string) => {
+    if (!state) return;
+    setIsBusy(true);
+    try {
+      await plannerApi.updateTask(taskId, { allowSplit: true });
+      const res = await plannerApi.generateSchedule({
+        planningDate: state.planningDate,
+        mode: state.planningMode,
+        preserveCompleted: true,
+      });
+      setState(res.state);
+      showToast('success', 'Enabled task splitting and regenerated timetable.');
+    } catch (err) {
+      showToast('error', (err as Error).message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleLoadSampleData = async () => {
+    if (!state) return;
+    const baseDate = state.planningDate;
+    setIsBusy(true);
+    try {
+      await plannerApi.createCommitment({
+        title: 'Systems Architecture Lecture',
+        date: baseDate,
+        startTime: '11:30',
+        endTime: '12:30',
+        category: 'Lecture',
+      });
+
+      const sampleTasks: CreateStudyTaskInput[] = [
+        {
+          title: 'Graph Algorithms & Shortest Paths',
+          description: 'Review Dijkstra, Bellman-Ford, and solve 4 timed problems.',
+          category: 'Algorithms',
+          estimatedMinutes: 90,
+          priority: 'Urgent',
+          deadline: baseDate,
+          preferredTime: 'Morning',
+          difficulty: 'Hard',
+          allowSplit: true,
+        },
+        {
+          title: 'Linear Algebra Eigenvalue Proofs',
+          description: 'Complete Chapter 5 problem set and verify diagonalization proofs.',
+          category: 'Mathematics',
+          estimatedMinutes: 75,
+          priority: 'High',
+          deadline: addDaysIso(baseDate, 1),
+          preferredTime: 'Afternoon',
+          difficulty: 'Medium',
+          allowSplit: true,
+        },
+        {
+          title: 'Research Paper Reading & Synthesis',
+          description: 'Annotate attention mechanisms paper and write key takeaways.',
+          category: 'Reading & Notes',
+          estimatedMinutes: 60,
+          priority: 'Medium',
+          deadline: addDaysIso(baseDate, 2),
+          preferredTime: 'Evening',
+          difficulty: 'Easy',
+          allowSplit: false,
+        },
+        {
+          title: 'Physics Lab Pre-Briefing Prep',
+          description: 'Fixed prep block before lab check-in.',
+          category: 'Physics',
+          estimatedMinutes: 45,
+          priority: 'High',
+          deadline: baseDate,
+          preferredTime: 'Afternoon',
+          difficulty: 'Medium',
+          fixedStartTime: '15:00',
+          fixedDate: baseDate,
+          allowSplit: false,
+        },
+      ];
+
+      for (const task of sampleTasks) {
+        await plannerApi.createTask(task);
+      }
+
+      const generated = await plannerApi.generateSchedule({
+        planningDate: baseDate,
+        mode: state.planningMode,
+        preserveCompleted: false,
+      });
+      setState(generated.state);
+      showToast('success', 'Loaded sample study tasks and generated timetable.');
+    } catch (err) {
+      showToast('error', (err as Error).message);
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  if (isLoading || !state) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#FAF8F5]">
+        <div className="flex items-center gap-2.5 rounded-2xl border border-[#E7E3DA] bg-white px-5 py-3.5 text-sm font-medium text-[#374151] shadow-xs">
+          <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
+          <span>Loading DAYFLOW Study Planner...</span>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#FAF8F5] text-[#17191C]">
+      <HeaderBar
+        planningDate={state.planningDate}
+        planningMode={state.planningMode}
+        hasGeneratedSessions={state.activeSchedule.sessions.some((s) => s.kind === 'study')}
+        isBusy={isBusy}
+        onChangeDate={handleChangeDate}
+        onChangeMode={handleChangeMode}
+        onGenerate={handleGenerate}
+        onSaveSchedule={() => void handleSaveSchedule()}
+      />
+
+      {/* Toast Notification */}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            className="fixed right-5 bottom-5 z-50 flex max-w-sm items-center gap-2.5 rounded-2xl border bg-white px-4 py-3 text-xs font-medium shadow-lg"
+            style={{
+              borderColor: toast.kind === 'error' ? '#FECDD3' : '#A7F3D0',
+            }}
+          >
+            {toast.kind === 'error' ? (
+              <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+            ) : (
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+            )}
+            <span className="text-[#17191C]">{toast.text}</span>
+            <button
+              type="button"
+              aria-label="Dismiss notification"
+              onClick={() => setToast(null)}
+              className="ml-1 text-[#8A909E] hover:text-[#17191C]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Three-Column Soft Minimal DAYFLOW Workspace */}
+      <div className="mx-auto grid max-w-[1600px] grid-cols-1 gap-5 px-4 py-5 sm:px-6 xl:grid-cols-[340px_minmax(0,1fr)_320px]">
+        <TaskStudioColumn
+          tasks={state.tasks}
+          availability={state.availability}
+          commitments={state.commitments}
+          planningDate={state.planningDate}
+          isBusy={isBusy}
+          onChangePlanningDate={handleChangeDate}
+          onCreateTask={handleCreateTask}
+          onUpdateTask={handleUpdateTask}
+          onDeleteTask={handleDeleteTask}
+          onUpdateAvailability={handleUpdateAvailability}
+          onCreateCommitment={handleCreateCommitment}
+          onDeleteCommitment={handleDeleteCommitment}
+          onLoadSampleData={handleLoadSampleData}
+        />
+
+        <TimetableCanvas
+          view={view}
+          planningDate={state.planningDate}
+          schedule={state.activeSchedule}
+          tasks={state.tasks}
+          availability={state.availability}
+          selectedSessionId={selectedSessionId}
+          isBusy={isBusy}
+          onChangeView={setView}
+          onSelectDate={handleChangeDate}
+          onSelectSession={(session) => setSelectedSessionId(session.id)}
+          onGenerate={handleGenerate}
+          onToggleComplete={handleToggleComplete}
+          onSkipSession={handleSkipSession}
+          onEditSession={(session) => setModal({ mode: 'edit', session })}
+          onMoveSessionMinutes={handleMoveSessionMinutes}
+          onRescheduleSession={handleRescheduleSession}
+          onDeleteSessionOnly={handleDeleteSessionOnly}
+          onAutoAddUnscheduled={handleAutoAddUnscheduled}
+          onManualAddUnscheduled={handleManualAddUnscheduled}
+          onEnableSplitAndRegenerate={handleEnableSplitAndRegenerate}
+        />
+
+        <InsightsColumn
+          planningDate={state.planningDate}
+          schedule={state.activeSchedule}
+          savedSchedules={state.savedSchedules}
+          completionHistory={state.completionHistory}
+          selectedSession={selectedSession}
+          isBusy={isBusy}
+          onSaveSnapshot={handleSaveSchedule}
+          onLoadSnapshot={async (id) => {
+            await runAction(() => plannerApi.loadSavedSchedule(id), 'Restored saved schedule.');
+          }}
+          onDeleteSnapshot={async (id) => {
+            await runAction(() => plannerApi.deleteSavedSchedule(id), 'Deleted saved snapshot.');
+          }}
+          onEditSession={(session) => setModal({ mode: 'edit', session })}
+          onToggleComplete={handleToggleComplete}
+          onSkipSession={handleSkipSession}
+        />
+      </div>
+
+      <SessionEditorModal
+        modal={modal}
+        defaultDate={state.planningDate}
+        isBusy={isBusy}
+        onClose={() => setModal(null)}
+        onSaveEdit={async (sessionId, patch) => {
+          setIsBusy(true);
+          try {
+            const res = await plannerApi.updateSession(sessionId, patch);
+            setState(res.state);
+            showToast('success', 'Updated scheduled session.');
+          } finally {
+            setIsBusy(false);
+          }
+        }}
+        onAddUnscheduled={async (params) => {
+          setIsBusy(true);
+          try {
+            const res = await plannerApi.rescheduleTask(params);
+            setState(res.state);
+            showToast('success', 'Added task to timetable.');
+          } finally {
+            setIsBusy(false);
+          }
+        }}
+        onAutoReschedule={async (taskId, sessionId) => {
+          setIsBusy(true);
+          try {
+            const res = await plannerApi.rescheduleTask({ taskId, sessionId });
+            setState(res.state);
+            showToast('success', 'Auto-scheduled into next open slot.');
+          } finally {
+            setIsBusy(false);
+          }
+        }}
+      />
+    </div>
+  );
+}
+
+export default App;

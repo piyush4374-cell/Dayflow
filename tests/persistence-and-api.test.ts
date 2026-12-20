@@ -1,0 +1,183 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { createPlannerApp } from '../server/app';
+import { PlannerDatabase } from '../server/db';
+import { calculateProgressMetrics } from '../shared/scheduler';
+import { dispatchToExpressApp } from './test-helpers';
+
+const tempPaths: string[] = [];
+
+function createTempDbPath(): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dayflow-test-'));
+  tempPaths.push(dir);
+  return path.join(dir, 'dayflow-test.db');
+}
+
+afterEach(() => {
+  while (tempPaths.length > 0) {
+    const dir = tempPaths.pop()!;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+describe('DAYFLOW SQLite Persistence & API Integration', () => {
+  it('persists tasks, weekday availability, schedules, and completion history across DB restarts (refresh)', () => {
+    const dbPath = createTempDbPath();
+    let db1: PlannerDatabase | null = new PlannerDatabase(dbPath);
+    let db2: PlannerDatabase | null = null;
+
+    try {
+      const t1 = db1.createTask({
+        title: 'Calculus Practice',
+        category: 'Mathematics',
+        estimatedMinutes: 60,
+        priority: 'High',
+        deadline: '2026-12-21',
+        preferredTime: 'Morning',
+        difficulty: 'Medium',
+      });
+
+      const t2 = db1.createTask({
+        title: 'Systems Reading',
+        category: 'Reading & Notes',
+        estimatedMinutes: 45,
+        priority: 'Medium',
+        deadline: '2026-12-21',
+        preferredTime: 'Afternoon',
+      });
+
+      db1.upsertAvailability(1, {
+        startTime: '09:00',
+        endTime: '17:00',
+        dailyStudyLimitMinutes: 300,
+        preferredBreakMinutes: 10,
+        preferredPeriods: ['Morning', 'Afternoon'],
+      });
+
+      db1.createCommitment({
+        title: 'Lunch Break',
+        date: '2026-12-21',
+        startTime: '12:00',
+        endTime: '13:00',
+      });
+
+      const plan = db1.generateActiveSchedule({
+        planningDate: '2026-12-21',
+        mode: 'daily',
+      });
+
+      const studySessions = plan.sessions.filter((s) => s.kind === 'study');
+      expect(studySessions).toHaveLength(2);
+
+      // Mark first session completed and save a schedule snapshot
+      db1.updateSession(studySessions[0].id, { status: 'completed' });
+      const snapshot = db1.saveScheduleSnapshot('Monday Baseline');
+      expect(snapshot.isSaved).toBe(true);
+      db1.close();
+      db1 = null;
+
+      // Reopen database from disk to verify full persistence across page refresh / server restart
+      db2 = new PlannerDatabase(dbPath);
+      const state = db2.getBootstrapState();
+
+      expect(state.tasks.map((t) => t.id)).toEqual([t1.id, t2.id]);
+      expect(state.availability.find((a) => a.weekday === 1)?.startTime).toBe('09:00');
+      expect(state.commitments).toHaveLength(1);
+      expect(state.savedSchedules).toHaveLength(1);
+      expect(state.savedSchedules[0].name).toBe('Monday Baseline');
+      expect(state.completionHistory).toHaveLength(1);
+      expect(state.completionHistory[0].action).toBe('completed');
+
+      const progress = calculateProgressMetrics(state.activeSchedule.sessions, '2026-12-21');
+      expect(progress.totalPlannedMinutes).toBe(105);
+      expect(progress.completedMinutes).toBe(60);
+      expect(progress.remainingMinutes).toBe(45);
+      expect(progress.completedSessions).toBe(1);
+      expect(progress.completionPercentage).toBe(57);
+    } finally {
+      db1?.close();
+      db2?.close();
+    }
+  });
+
+  it('supports editing, moving, rescheduling, and deleting a session without deleting original task', () => {
+    const db = new PlannerDatabase(':memory:');
+    try {
+      const task = db.createTask({
+        title: 'Organic Chemistry',
+        category: 'Physics',
+        estimatedMinutes: 60,
+        priority: 'Urgent',
+        deadline: '2026-12-21',
+      });
+
+      db.createCommitment({
+        title: 'Lab',
+        date: '2026-12-21',
+        startTime: '10:00',
+        endTime: '11:00',
+      });
+
+      const plan = db.generateActiveSchedule({
+        planningDate: '2026-12-21',
+        mode: 'daily',
+      });
+      const session = plan.sessions.find((s) => s.kind === 'study')!;
+
+      // Trying to move into commitment fails validation cleanly
+      expect(() =>
+        db.updateSession(session.id, { startTime: '10:15', endTime: '11:15' })
+      ).toThrow(/Overlaps fixed commitment/);
+
+      // Moving to open afternoon slot succeeds
+      const moved = db.updateSession(session.id, {
+        startTime: '14:00',
+        endTime: '15:00',
+        notes: 'Moved to afternoon',
+      });
+      expect(moved.sessions.find((s) => s.id === session.id)?.startTime).toBe('14:00');
+
+      // Deleting session preserves original task and surfaces it in unscheduledTasks
+      const afterDelete = db.deleteSession(session.id);
+      expect(afterDelete.sessions.filter((s) => s.kind === 'study')).toHaveLength(0);
+      expect(db.getTaskById(task.id)).not.toBeNull();
+      expect(afterDelete.unscheduledTasks).toHaveLength(1);
+      expect(afterDelete.unscheduledTasks[0].taskId).toBe(task.id);
+
+      // Re-adding unscheduled task places it back cleanly
+      const reAdded = db.rescheduleTaskOrSession({ taskId: task.id });
+      expect(reAdded.sessions.filter((s) => s.kind === 'study')).toHaveLength(1);
+      expect(reAdded.unscheduledTasks).toHaveLength(0);
+    } finally {
+      db.close();
+    }
+  });
+
+  it('serves REST API routes cleanly via Express app', async () => {
+    const db = new PlannerDatabase(':memory:');
+    const app = createPlannerApp(db);
+
+    try {
+      const createRes = await dispatchToExpressApp(app, 'POST', '/api/tasks', {
+        title: 'HTTP Test Task',
+        estimatedMinutes: 60,
+        priority: 'High',
+      });
+      expect(createRes.status).toBe(201);
+
+      const genRes = await dispatchToExpressApp(app, 'POST', '/api/schedule/generate', {
+        planningDate: '2026-12-21',
+        mode: 'daily',
+      });
+      expect(genRes.status).toBe(200);
+      const genData = (await genRes.json()) as {
+        state: { activeSchedule: { sessions: unknown[] } };
+      };
+      expect(genData.state.activeSchedule.sessions.length).toBe(1);
+    } finally {
+      db.close();
+    }
+  });
+});
