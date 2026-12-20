@@ -193,15 +193,15 @@ export function FocusTimerPanel({
 
   return (
     <aside className="flex flex-col gap-4">
-      <section className="rounded-2xl border border-[#E7E3DA] bg-white p-4 shadow-2xs">
+      <section className="df-card rounded-2xl p-4 sm:p-5">
         <div className="mb-3 flex items-center justify-between gap-2">
           <div>
-            <h2 className="font-display text-sm font-semibold text-[#17191C]">Focus Timer</h2>
-            <p className="text-[11px] text-[#6B7280]">
+            <h2 className="font-display text-sm font-semibold text-[#14171A]">Focus Timer</h2>
+            <p className="text-[11px] text-[#717885]">
               Dedicated deep-work session for your selected task
             </p>
           </div>
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-600/10 text-emerald-700">
             <Timer className="h-4 w-4" />
           </div>
         </div>
@@ -325,7 +325,7 @@ export function FocusTimerPanel({
             type="button"
             disabled={!activeTask && !timer.isRunning}
             onClick={handleToggleRun}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2.5 text-xs font-semibold text-white shadow-sm shadow-emerald-600/20 transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="df-btn-primary inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
           >
             {timer.isRunning ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
             <span>{timer.isRunning ? 'Pause Focus' : 'Start Focus'}</span>
@@ -361,7 +361,7 @@ export function FocusTimerPanel({
       </section>
 
       {/* Shortcut Card to Smart Planner */}
-      <section className="rounded-2xl border border-[#E7E3DA] bg-white p-4 shadow-2xs">
+      <section className="df-card df-card-hover rounded-2xl p-4">
         <h3 className="font-display text-sm font-semibold text-[#17191C]">
           Need a Full Timetable?
         </h3>

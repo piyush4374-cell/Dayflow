@@ -30,7 +30,7 @@ import type {
   ScheduledSession,
 } from '../../shared/types';
 import { getGreetingForHour, getTaskDerivedStatus, type DerivedTaskStatus } from '../lib/taskStatus';
-import { PRIORITY_STYLES, getCategoryStyle } from '../lib/theme';
+import { PRIORITY_DOTS, PRIORITY_STYLES, getCategoryStyle } from '../lib/theme';
 import { FocusTimerPanel } from './FocusTimerPanel';
 import { TaskFormModal, type TaskModalState } from './TaskFormModal';
 
@@ -162,34 +162,38 @@ export function MyDayPage({
       <motion.section
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#E7E3DA] bg-white p-5 shadow-2xs"
+        transition={{ duration: 0.25, ease: 'easeOut' }}
+        className="df-card flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-br from-white via-white to-emerald-50/45 p-5 sm:p-6"
       >
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-emerald-700">{displayDate}</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/70 bg-emerald-50/80 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              {displayDate}
+            </span>
             {state.planningDate !== todayIso && (
               <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-800 ring-1 ring-amber-200">
                 Viewing {formatDateShort(state.planningDate)}
               </span>
             )}
           </div>
-          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-[#17191C]">
+          <h1 className="mt-2 font-display text-2xl font-bold tracking-[-0.03em] text-[#14171A] sm:text-[26px]">
             {greeting}, ready to focus?
           </h1>
 
           {/* Inline daily progress bar */}
           <div className="mt-3 flex max-w-md items-center gap-3">
-            <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#EFECE4]">
+            <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#ECEAE2]">
               <motion.div
                 initial={{ width: 0 }}
                 animate={{ width: `${dailyProgress.completionPercentage}%` }}
                 transition={{ duration: 0.45, ease: 'easeOut' }}
-                className="h-full rounded-full bg-emerald-600"
+                className="h-full rounded-full bg-gradient-to-r from-emerald-600 to-emerald-500"
               />
             </div>
             <span
               data-testid="myday-progress-percentage"
-              className="shrink-0 text-xs font-semibold text-[#17191C] tabular-nums"
+              className="shrink-0 text-xs font-semibold text-[#14171A] tabular-nums"
             >
               {dailyProgress.completionPercentage}% complete
             </span>
@@ -199,7 +203,7 @@ export function MyDayPage({
         <button
           type="button"
           onClick={() => setTaskModal({ mode: 'create' })}
-          className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm shadow-emerald-600/20 transition hover:bg-emerald-700"
+          className="df-btn-primary inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-2.5 text-xs font-semibold"
         >
           <Plus className="h-4 w-4" />
           <span>Add Task</span>
@@ -215,7 +219,8 @@ export function MyDayPage({
             sub: 'In DAYFLOW workspace',
             testId: 'myday-total-tasks',
             Icon: ListTodo,
-            accent: 'text-[#17191C]',
+            accent: 'text-[#14171A]',
+            highlighted: false,
           },
           {
             label: 'Completed Tasks',
@@ -224,6 +229,7 @@ export function MyDayPage({
             testId: 'myday-completed-tasks',
             Icon: CheckCircle2,
             accent: 'text-emerald-700',
+            highlighted: true,
           },
           {
             label: 'Pending Tasks',
@@ -231,7 +237,8 @@ export function MyDayPage({
             sub: 'Remaining to finish',
             testId: 'myday-pending-tasks',
             Icon: CalendarClock,
-            accent: 'text-[#17191C]',
+            accent: 'text-[#14171A]',
+            highlighted: false,
           },
           {
             label: 'Remaining Study Time',
@@ -240,24 +247,41 @@ export function MyDayPage({
             testId: 'myday-remaining-time',
             Icon: Clock,
             accent: 'text-emerald-700',
+            highlighted: true,
           },
-        ].map(({ label, value, sub, testId, Icon, accent }) => (
-          <div
+        ].map(({ label, value, sub, testId, Icon, accent, highlighted }, idx) => (
+          <motion.div
             key={label}
-            className="rounded-2xl border border-[#E7E3DA] bg-white p-4 shadow-2xs"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.22, delay: idx * 0.04, ease: 'easeOut' }}
+            className={`df-card df-card-hover relative overflow-hidden rounded-2xl p-4 sm:p-5 ${
+              highlighted ? 'bg-gradient-to-br from-white via-white to-emerald-50/45' : ''
+            }`}
           >
+            {highlighted && (
+              <span className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-emerald-500/70 via-emerald-400/50 to-transparent" />
+            )}
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-[#6B7280]">{label}</span>
-              <Icon className="h-4 w-4 shrink-0 text-emerald-600" />
+              <span className="text-xs font-medium text-[#666E7A]">{label}</span>
+              <span
+                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+                  highlighted
+                    ? 'bg-emerald-600/10 text-emerald-700'
+                    : 'bg-[#F3F1EB] text-[#565E6B]'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+              </span>
             </div>
             <p
               data-testid={testId}
-              className={`mt-2 font-display text-2xl font-bold tabular-nums ${accent}`}
+              className={`mt-3 font-display text-[26px] leading-none font-bold tabular-nums ${accent}`}
             >
               {value}
             </p>
-            <p className="mt-1 text-[11px] text-[#8A909E]">{sub}</p>
-          </div>
+            <p className="mt-2 text-[11px] text-[#858C97]">{sub}</p>
+          </motion.div>
         ))}
       </section>
 
@@ -297,7 +321,7 @@ export function MyDayPage({
         /* Three-Column My Day Workspace */
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_316px]">
           {/* 3. Left Column — Today's Timeline */}
-          <section className="rounded-2xl border border-[#E7E3DA] bg-white p-4 shadow-2xs">
+          <section className="df-card rounded-2xl p-4 sm:p-5">
             <div className="mb-3 flex items-center justify-between gap-2">
               <div>
                 <h2 className="font-display text-sm font-semibold text-[#17191C]">
@@ -448,7 +472,7 @@ export function MyDayPage({
           </section>
 
           {/* 4. Center Column — Task Management */}
-          <section className="rounded-2xl border border-[#E7E3DA] bg-white p-4 shadow-2xs">
+          <section className="df-card rounded-2xl p-4 sm:p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="font-display text-sm font-semibold text-[#17191C]">
@@ -591,8 +615,11 @@ export function MyDayPage({
 
                             <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10px]">
                               <span
-                                className={`rounded-md border px-1.5 py-0.5 font-medium ${PRIORITY_STYLES[task.priority]}`}
+                                className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-medium ${PRIORITY_STYLES[task.priority]}`}
                               >
+                                <span
+                                  className={`h-1.5 w-1.5 rounded-full ${PRIORITY_DOTS[task.priority]}`}
+                                />
                                 {task.priority}
                               </span>
                               <span

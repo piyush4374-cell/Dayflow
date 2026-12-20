@@ -67,102 +67,142 @@ export function InsightsColumn({
   return (
     <aside className="flex flex-col gap-4">
       {/* Daily Progress Tracking */}
-      <section className="rounded-2xl border border-[#E7E3DA] bg-white p-4 shadow-2xs">
-        <div className="mb-3 flex items-center justify-between">
+      <section className="df-card rounded-2xl p-4">
+        <div className="mb-3 flex items-center justify-between gap-2">
           <div>
-            <h2 className="font-display text-sm font-semibold text-[#17191C]">
+            <h2 className="font-display text-sm font-semibold text-[#14171A]">
               Progress Tracking
             </h2>
-            <p className="text-[11px] text-[#6B7280]">{formatDateShort(planningDate)}</p>
+            <p className="text-[11px] text-[#717885]">{formatDateShort(planningDate)}</p>
           </div>
           {schedule.mode === 'weekly' && (
-            <span className="rounded-lg bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700 tabular-nums">
+            <span className="rounded-full border border-emerald-200/80 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 tabular-nums">
               Week: {overallProgress.completionPercentage}%
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-3.5 rounded-2xl border border-[#EFECE4] bg-[#FAF8F5] p-3.5">
-          <div className="relative flex h-20 w-20 shrink-0 items-center justify-center">
-            <svg className="h-20 w-20 -rotate-90" viewBox="0 0 96 96">
-              <circle
-                cx="48"
-                cy="48"
-                r={ringRadius}
-                fill="none"
-                stroke="#E7E3DA"
-                strokeWidth="7.5"
-              />
-              <motion.circle
-                cx="48"
-                cy="48"
-                r={ringRadius}
-                fill="none"
-                stroke="#059669"
-                strokeWidth="7.5"
-                strokeLinecap="round"
-                strokeDasharray={ringCircumference}
-                initial={{ strokeDashoffset: ringCircumference }}
-                animate={{ strokeDashoffset: strokeOffset }}
-                transition={{ duration: 0.45, ease: 'easeOut' }}
-              />
-            </svg>
-            <div className="absolute text-center">
-              <span
-                data-testid="daily-completion-percentage"
-                className="font-display text-base font-bold text-[#17191C] tabular-nums"
-              >
-                {dailyProgress.completionPercentage}%
-              </span>
-              <p className="text-[9px] font-medium uppercase tracking-wider text-[#6B7280]">
-                Done
-              </p>
+        <div className="rounded-2xl border border-[#14171A]/[0.06] bg-gradient-to-br from-[#F9F8F4] to-emerald-50/35 p-3.5">
+          <div className="flex items-center gap-3.5">
+            <div className="relative flex h-20 w-20 shrink-0 items-center justify-center">
+              <svg className="h-20 w-20 -rotate-90" viewBox="0 0 96 96">
+                <circle
+                  cx="48"
+                  cy="48"
+                  r={ringRadius}
+                  fill="none"
+                  stroke="#E5E2D9"
+                  strokeWidth="7.5"
+                />
+                <motion.circle
+                  cx="48"
+                  cy="48"
+                  r={ringRadius}
+                  fill="none"
+                  stroke="#059669"
+                  strokeWidth="7.5"
+                  strokeLinecap="round"
+                  strokeDasharray={ringCircumference}
+                  initial={{ strokeDashoffset: ringCircumference }}
+                  animate={{ strokeDashoffset: strokeOffset }}
+                  transition={{ duration: 0.45, ease: 'easeOut' }}
+                />
+              </svg>
+              <div className="absolute text-center">
+                <span
+                  data-testid="daily-completion-percentage"
+                  className="font-display text-base font-bold text-[#14171A] tabular-nums"
+                >
+                  {dailyProgress.completionPercentage}%
+                </span>
+                <p className="text-[9px] font-semibold uppercase tracking-[0.08em] text-[#717885]">
+                  Done
+                </p>
+              </div>
+            </div>
+
+            <div className="min-w-0 flex-1 space-y-2 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[#666E7A]">Sessions</span>
+                <span
+                  data-testid="completed-sessions-count"
+                  className="shrink-0 whitespace-nowrap font-semibold text-[#14171A] tabular-nums"
+                >
+                  {dailyProgress.completedSessions} / {dailyProgress.totalSessions}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[#666E7A]">Planned Study</span>
+                <span
+                  data-testid="total-planned-time"
+                  className="shrink-0 whitespace-nowrap font-semibold text-[#14171A] tabular-nums"
+                >
+                  {formatDuration(dailyProgress.totalPlannedMinutes)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[#666E7A]">Completed Time</span>
+                <span
+                  data-testid="completed-study-time"
+                  className="shrink-0 whitespace-nowrap font-semibold text-emerald-700 tabular-nums"
+                >
+                  {formatDuration(dailyProgress.completedMinutes)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[#666E7A]">Remaining Time</span>
+                <span
+                  data-testid="remaining-study-time"
+                  className="shrink-0 whitespace-nowrap font-semibold text-[#14171A] tabular-nums"
+                >
+                  {formatDuration(dailyProgress.remainingMinutes)}
+                </span>
+              </div>
             </div>
           </div>
 
-          <div className="min-w-0 flex-1 space-y-2 text-xs">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[#6B7280]">Sessions</span>
-              <span
-                data-testid="completed-sessions-count"
-                className="shrink-0 whitespace-nowrap font-semibold text-[#17191C] tabular-nums"
-              >
-                {dailyProgress.completedSessions} / {dailyProgress.totalSessions}
-              </span>
+          {/* Real proportional breakdown bar */}
+          {dailyProgress.totalPlannedMinutes > 0 && (
+            <div className="mt-3.5 border-t border-[#14171A]/[0.06] pt-2.5">
+              <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-[#E5E2D9]">
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{
+                    width: `${(dailyProgress.completedMinutes / dailyProgress.totalPlannedMinutes) * 100}%`,
+                  }}
+                  transition={{ duration: 0.45, ease: 'easeOut' }}
+                  className="bg-emerald-600"
+                />
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{
+                    width: `${(dailyProgress.skippedMinutes / dailyProgress.totalPlannedMinutes) * 100}%`,
+                  }}
+                  transition={{ duration: 0.45, ease: 'easeOut' }}
+                  className="bg-amber-400"
+                />
+              </div>
+              <div className="mt-1.5 flex items-center justify-between text-[10px] text-[#717885]">
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+                  Completed
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
+                  Skipped
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#D9D5CB]" />
+                  Remaining
+                </span>
+              </div>
             </div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[#6B7280]">Planned Study</span>
-              <span
-                data-testid="total-planned-time"
-                className="shrink-0 whitespace-nowrap font-semibold text-[#17191C] tabular-nums"
-              >
-                {formatDuration(dailyProgress.totalPlannedMinutes)}
-              </span>
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[#6B7280]">Completed Time</span>
-              <span
-                data-testid="completed-study-time"
-                className="shrink-0 whitespace-nowrap font-semibold text-emerald-700 tabular-nums"
-              >
-                {formatDuration(dailyProgress.completedMinutes)}
-              </span>
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[#6B7280]">Remaining Time</span>
-              <span
-                data-testid="remaining-study-time"
-                className="shrink-0 whitespace-nowrap font-semibold text-[#17191C] tabular-nums"
-              >
-                {formatDuration(dailyProgress.remainingMinutes)}
-              </span>
-            </div>
-          </div>
+          )}
         </div>
       </section>
 
       {/* Active Session Inspector */}
-      <section className="rounded-2xl border border-[#E7E3DA] bg-white p-4 shadow-2xs">
+      <section className="df-card rounded-2xl p-4">
         <h2 className="font-display text-sm font-semibold text-[#17191C]">
           Session Inspector
         </h2>
@@ -229,7 +269,7 @@ export function InsightsColumn({
       </section>
 
       {/* Saved Schedules */}
-      <section className="rounded-2xl border border-[#E7E3DA] bg-white p-4 shadow-2xs">
+      <section className="df-card rounded-2xl p-4">
         <div className="mb-2.5 flex items-center justify-between">
           <h2 className="font-display text-sm font-semibold text-[#17191C]">
             Saved Schedules
@@ -300,7 +340,7 @@ export function InsightsColumn({
       </section>
 
       {/* Completion History */}
-      <section className="rounded-2xl border border-[#E7E3DA] bg-white p-4 shadow-2xs">
+      <section className="df-card rounded-2xl p-4">
         <div className="mb-2.5 flex items-center justify-between">
           <h2 className="font-display text-sm font-semibold text-[#17191C]">
             Completion History

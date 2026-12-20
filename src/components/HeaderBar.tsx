@@ -1,9 +1,9 @@
+import { motion } from 'framer-motion';
 import {
   BookmarkCheck,
   Calendar,
   ChevronLeft,
   ChevronRight,
-  Database,
   RefreshCw,
   Sparkles,
 } from 'lucide-react';
@@ -35,47 +35,28 @@ export function HeaderBar({
   onSaveSchedule,
 }: HeaderBarProps) {
   const stepDays = planningMode === 'weekly' ? 7 : 1;
-  const pageTitle =
+  const crumb =
     activePage === 'overview'
       ? 'Overview'
       : activePage === 'my-day'
         ? 'My Day'
         : 'Smart Planner';
-  const pageSubtitle =
-    activePage === 'overview'
-      ? 'Real-time study progress, deadlines, and daily snapshot'
-      : activePage === 'my-day'
-        ? 'Focused daily execution, tasks, timeline, and focus timer'
-        : 'Deterministic automatic study scheduling · Three-column workspace';
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#E7E3DA] bg-[#FAF8F5]/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm shadow-emerald-600/20 lg:hidden">
-            <Sparkles className="h-4 w-4" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-display text-lg font-bold tracking-tight text-[#17191C]">
-                {pageTitle}
-              </span>
-              {activePage === 'smart-planner' && (
-                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
-                  Study Engine
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-[#6B7280]">{pageSubtitle}</p>
-          </div>
+    <header className="sticky top-0 z-30 border-b border-[#161D1A]/[0.07] bg-[#F6F3EB]/88 backdrop-blur-md">
+      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-7">
+        <div className="flex items-center gap-2 font-mono text-[11px] tracking-[0.12em] uppercase text-[#6E766F]">
+          <span>Workspace</span>
+          <span aria-hidden="true" className="text-[#B8B1A2]">/</span>
+          <span className="font-semibold text-[#102A20]">{crumb}</span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Planning Mode Switch */}
           <div
             role="group"
             aria-label="Planning horizon mode"
-            className="inline-flex rounded-xl border border-[#E5E1D8] bg-[#F2EFE8] p-0.5"
+            className="inline-flex rounded-xl border border-[#161D1A]/[0.09] bg-[#ECE8DD]/80 p-0.5"
           >
             {(['daily', 'weekly'] as const).map((mode) => {
               const active = planningMode === mode;
@@ -84,31 +65,38 @@ export function HeaderBar({
                   key={mode}
                   type="button"
                   onClick={() => onChangeMode(mode)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-medium capitalize transition ${
-                    active
-                      ? 'bg-white text-[#17191C] shadow-xs'
-                      : 'text-[#6B7280] hover:text-[#17191C]'
+                  className={`relative rounded-[9px] px-3 py-1 text-xs font-medium capitalize transition-colors ${
+                    active ? 'text-[#102A20]' : 'text-[#666F69] hover:text-[#102A20]'
                   }`}
                 >
-                  {mode}
+                  {active && (
+                    <motion.span
+                      layoutId="header-mode-pill"
+                      transition={{ type: 'spring', stiffness: 500, damping: 38 }}
+                      className="absolute inset-0 rounded-[9px] bg-[#FFFDF9] shadow-[0_1px_2px_rgba(22,29,26,0.1)]"
+                    />
+                  )}
+                  <span className="relative z-10">{mode}</span>
                 </button>
               );
             })}
           </div>
 
           {/* Date Stepper */}
-          <div className="flex items-center rounded-xl border border-[#E5E1D8] bg-white px-1 py-1 shadow-2xs">
+          <div className="flex items-center rounded-xl border border-[#161D1A]/[0.09] bg-[#FFFDF9] px-1 py-0.5 shadow-[0_1px_2px_rgba(22,29,26,0.03)]">
             <button
               type="button"
               aria-label="Previous period"
               onClick={() => onChangeDate(addDaysIso(planningDate, -stepDays))}
-              className="rounded-lg p-1 text-[#525866] transition hover:bg-[#F5F2EB] hover:text-[#17191C]"
+              className="rounded-lg p-1.5 text-[#4B5550] transition hover:bg-[#ECE8DD]/70 hover:text-[#102A20] active:scale-95"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-3.5 w-3.5" />
             </button>
-            <label className="relative flex cursor-pointer items-center gap-1.5 px-2 text-xs font-medium text-[#17191C]">
-              <Calendar className="h-3.5 w-3.5 text-emerald-600" />
-              <span className="tabular-nums">{formatDateShort(planningDate)}</span>
+            <label className="relative flex cursor-pointer items-center gap-1.5 px-2 text-xs font-medium text-[#161D1A]">
+              <Calendar className="h-3.5 w-3.5 text-[#133428]" />
+              <span className="tabular-nums whitespace-nowrap">
+                {formatDateShort(planningDate)}
+              </span>
               <input
                 type="date"
                 aria-label="Planning date"
@@ -123,7 +111,7 @@ export function HeaderBar({
               type="button"
               aria-label="Today"
               onClick={() => onChangeDate(getTodayIsoDate())}
-              className="rounded-md px-2 py-0.5 text-[11px] font-medium text-emerald-700 transition hover:bg-emerald-50"
+              className="rounded-md px-2 py-0.5 text-[11px] font-semibold text-[#133428] transition hover:bg-[#E7F0EB] active:scale-95"
             >
               Today
             </button>
@@ -131,18 +119,18 @@ export function HeaderBar({
               type="button"
               aria-label="Next period"
               onClick={() => onChangeDate(addDaysIso(planningDate, stepDays))}
-              className="rounded-lg p-1 text-[#525866] transition hover:bg-[#F5F2EB] hover:text-[#17191C]"
+              className="rounded-lg p-1.5 text-[#4B5550] transition hover:bg-[#ECE8DD]/70 hover:text-[#102A20] active:scale-95"
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-3.5 w-3.5" />
             </button>
           </div>
 
-          {/* Generate / Regenerate */}
+          {/* Primary Forest CTA */}
           <button
             type="button"
             disabled={isBusy}
             onClick={onGenerate}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-emerald-600/20 transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="df-btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-60"
           >
             {hasGeneratedSessions ? (
               <RefreshCw className={`h-3.5 w-3.5 ${isBusy ? 'animate-spin' : ''}`} />
@@ -157,19 +145,11 @@ export function HeaderBar({
             type="button"
             disabled={isBusy}
             onClick={onSaveSchedule}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E1D8] bg-white px-3 py-2 text-xs font-medium text-[#17191C] transition hover:border-emerald-300 hover:bg-emerald-50/40 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#161D1A]/[0.1] bg-[#FFFDF9] px-3 py-2 text-xs font-medium whitespace-nowrap text-[#161D1A] transition hover:border-[#133428]/30 hover:bg-white active:scale-[0.98] disabled:opacity-50"
           >
-            <BookmarkCheck className="h-3.5 w-3.5 text-emerald-600" />
+            <BookmarkCheck className="h-3.5 w-3.5 text-[#133428]" />
             <span>Save Schedule</span>
           </button>
-
-          <span
-            title="Persisted in SQLite"
-            className="hidden items-center gap-1 rounded-lg border border-[#EAE6DD] bg-white/80 px-2 py-1.5 text-[11px] font-medium text-[#6B7280] md:inline-flex"
-          >
-            <Database className="h-3 w-3 text-emerald-600" />
-            <span>Synced</span>
-          </span>
         </div>
       </div>
     </header>

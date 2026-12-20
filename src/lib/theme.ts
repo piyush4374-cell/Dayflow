@@ -10,60 +10,60 @@ export interface CategoryStyle {
 
 const PRESET_CATEGORY_STYLES: Record<string, CategoryStyle> = {
   Algorithms: {
-    cardBg: 'bg-indigo-50/65',
-    cardBorder: 'border-indigo-200/75',
-    badgeBg: 'bg-indigo-100/80',
+    cardBg: 'bg-indigo-50/45',
+    cardBorder: 'border-indigo-200/65',
+    badgeBg: 'bg-indigo-500/10',
     badgeText: 'text-indigo-800',
     accentBar: 'bg-indigo-500',
   },
   Mathematics: {
-    cardBg: 'bg-emerald-50/65',
-    cardBorder: 'border-emerald-200/75',
-    badgeBg: 'bg-emerald-100/80',
+    cardBg: 'bg-emerald-50/45',
+    cardBorder: 'border-emerald-200/70',
+    badgeBg: 'bg-emerald-600/10',
     badgeText: 'text-emerald-800',
     accentBar: 'bg-emerald-600',
   },
   Physics: {
-    cardBg: 'bg-sky-50/65',
-    cardBorder: 'border-sky-200/75',
-    badgeBg: 'bg-sky-100/80',
+    cardBg: 'bg-sky-50/45',
+    cardBorder: 'border-sky-200/65',
+    badgeBg: 'bg-sky-500/10',
     badgeText: 'text-sky-800',
     accentBar: 'bg-sky-500',
   },
   'Reading & Notes': {
-    cardBg: 'bg-amber-50/65',
-    cardBorder: 'border-amber-200/80',
-    badgeBg: 'bg-amber-100/80',
+    cardBg: 'bg-amber-50/45',
+    cardBorder: 'border-amber-200/70',
+    badgeBg: 'bg-amber-500/12',
     badgeText: 'text-amber-900',
     accentBar: 'bg-amber-500',
   },
   'Projects & Labs': {
-    cardBg: 'bg-teal-50/65',
-    cardBorder: 'border-teal-200/75',
-    badgeBg: 'bg-teal-100/80',
+    cardBg: 'bg-teal-50/45',
+    cardBorder: 'border-teal-200/65',
+    badgeBg: 'bg-teal-600/10',
     badgeText: 'text-teal-800',
     accentBar: 'bg-teal-600',
   },
   'Exam Revision': {
-    cardBg: 'bg-rose-50/65',
-    cardBorder: 'border-rose-200/75',
-    badgeBg: 'bg-rose-100/80',
+    cardBg: 'bg-rose-50/45',
+    cardBorder: 'border-rose-200/65',
+    badgeBg: 'bg-rose-500/10',
     badgeText: 'text-rose-800',
     accentBar: 'bg-rose-500',
   },
   Languages: {
-    cardBg: 'bg-violet-50/65',
-    cardBorder: 'border-violet-200/75',
-    badgeBg: 'bg-violet-100/80',
+    cardBg: 'bg-violet-50/45',
+    cardBorder: 'border-violet-200/65',
+    badgeBg: 'bg-violet-500/10',
     badgeText: 'text-violet-800',
     accentBar: 'bg-violet-500',
   },
   General: {
-    cardBg: 'bg-stone-50/90',
-    cardBorder: 'border-stone-200/85',
-    badgeBg: 'bg-stone-200/70',
-    badgeText: 'text-stone-800',
-    accentBar: 'bg-stone-500',
+    cardBg: 'bg-stone-50/75',
+    cardBorder: 'border-stone-200/80',
+    badgeBg: 'bg-stone-500/10',
+    badgeText: 'text-stone-700',
+    accentBar: 'bg-stone-400',
   },
 };
 
@@ -83,10 +83,17 @@ export function getCategoryStyle(category: string): CategoryStyle {
 }
 
 export const PRIORITY_STYLES: Record<Priority, string> = {
-  Urgent: 'bg-rose-50 text-rose-700 border-rose-200',
-  High: 'bg-amber-50 text-amber-800 border-amber-200',
-  Medium: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  Low: 'bg-stone-100 text-stone-600 border-stone-200',
+  Urgent: 'bg-rose-50/90 text-rose-700 border-rose-200/80',
+  High: 'bg-amber-50/90 text-amber-800 border-amber-200/80',
+  Medium: 'bg-emerald-50/90 text-emerald-700 border-emerald-200/80',
+  Low: 'bg-stone-100/90 text-stone-600 border-stone-200/80',
+};
+
+export const PRIORITY_DOTS: Record<Priority, string> = {
+  Urgent: 'bg-rose-500',
+  High: 'bg-amber-500',
+  Medium: 'bg-emerald-500',
+  Low: 'bg-stone-400',
 };
 
 export const DIFFICULTY_STYLES: Record<Difficulty, string> = {

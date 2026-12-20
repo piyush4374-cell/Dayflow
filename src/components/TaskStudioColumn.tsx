@@ -25,7 +25,7 @@ import type {
   Weekday,
   WeekdayAvailability,
 } from '../../shared/types';
-import { PRIORITY_STYLES, STUDY_CATEGORIES, getCategoryStyle } from '../lib/theme';
+import { PRIORITY_DOTS, PRIORITY_STYLES, STUDY_CATEGORIES, getCategoryStyle } from '../lib/theme';
 
 interface TaskStudioColumnProps {
   tasks: StudyTask[];
@@ -284,7 +284,7 @@ export function TaskStudioColumn({
   return (
     <aside className="flex flex-col gap-4">
       {/* Studio Tabs */}
-      <div className="rounded-2xl border border-[#E7E3DA] bg-white p-1.5 shadow-2xs">
+      <div className="df-card rounded-2xl p-1.5">
         <div className="grid grid-cols-2 gap-1">
           <button
             type="button"
@@ -316,7 +316,7 @@ export function TaskStudioColumn({
       {activeTab === 'tasks' ? (
         <>
           {/* Task Creation Form */}
-          <section className="rounded-2xl border border-[#E7E3DA] bg-white p-4 shadow-2xs">
+          <section className="df-card rounded-2xl p-4">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="font-display text-sm font-semibold text-[#17191C]">
                 {editingTaskId ? 'Edit Study Task' : 'New Study Task'}
@@ -620,7 +620,7 @@ export function TaskStudioColumn({
           </section>
 
           {/* Task Queue */}
-          <section className="rounded-2xl border border-[#E7E3DA] bg-white p-4 shadow-2xs">
+          <section className="df-card rounded-2xl p-4">
             <div className="mb-3 flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <h2 className="font-display text-sm font-semibold text-[#17191C]">
@@ -702,8 +702,11 @@ export function TaskStudioColumn({
 
                         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10px]">
                           <span
-                            className={`rounded-md border px-1.5 py-0.5 font-medium ${PRIORITY_STYLES[task.priority]}`}
+                            className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-medium ${PRIORITY_STYLES[task.priority]}`}
                           >
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${PRIORITY_DOTS[task.priority]}`}
+                            />
                             {task.priority}
                           </span>
                           <span
@@ -746,7 +749,7 @@ export function TaskStudioColumn({
       ) : (
         <>
           {/* Availability Settings */}
-          <section className="rounded-2xl border border-[#E7E3DA] bg-white p-4 shadow-2xs">
+          <section className="df-card rounded-2xl p-4">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="font-display text-sm font-semibold text-[#17191C]">
                 Availability & Weekday Rules
@@ -946,7 +949,7 @@ export function TaskStudioColumn({
           </section>
 
           {/* Fixed Commitments */}
-          <section className="rounded-2xl border border-[#E7E3DA] bg-white p-4 shadow-2xs">
+          <section className="df-card rounded-2xl p-4">
             <div className="mb-3 flex items-center justify-between">
               <div>
                 <h2 className="font-display text-sm font-semibold text-[#17191C]">

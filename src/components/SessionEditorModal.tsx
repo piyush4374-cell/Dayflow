@@ -136,13 +136,14 @@ export function SessionEditorModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#14171A]/30 p-4 backdrop-blur-[3px]"
         >
           <motion.div
-            initial={{ opacity: 0, y: 12, scale: 0.98 }}
+            initial={{ opacity: 0, y: 12, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.98 }}
-            className="w-full max-w-md rounded-2xl border border-[#E5E1D8] bg-white p-5 shadow-xl"
+            exit={{ opacity: 0, y: 8, scale: 0.97 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+            className="w-full max-w-md rounded-2xl border border-[#14171A]/[0.09] bg-white p-5 shadow-[0_24px_60px_-16px_rgba(20,23,26,0.28)]"
           >
             <div className="mb-4 flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
