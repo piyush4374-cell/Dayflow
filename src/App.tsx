@@ -11,8 +11,12 @@ import type {
   PlanningMode,
   ThemePreferences,
 } from '../shared/types';
+import { AllTasksPage } from './components/AllTasksPage';
+import { AnalyticsPage } from './components/AnalyticsPage';
+import { ComingSoonPage } from './components/ComingSoonPage';
 import { CustomSlotModal, type SlotModalState } from './components/CustomSlotModal';
 import { DreamCornerPage } from './components/DreamCornerPage';
+import { FocusPage } from './components/FocusPage';
 import { HeaderBar } from './components/HeaderBar';
 import { MyDayPage } from './components/MyDayPage';
 import { OverviewPage } from './components/OverviewPage';
@@ -30,10 +34,15 @@ import {
 
 function readInitialPage(): AppPage {
   if (typeof window !== 'undefined') {
-    if (window.location.hash === '#smart-planner') return 'smart-planner';
-    if (window.location.hash === '#my-day') return 'my-day';
-    if (window.location.hash === '#dream-corner') return 'dream-corner';
-    if (window.location.hash === '#settings') return 'settings';
+    const hash = window.location.hash.replace(/^#/, '');
+    if (hash === 'smart-planner' || hash === 'my-timetable') return 'my-timetable';
+    if (hash === 'my-day') return 'my-day';
+    if (hash === 'all-tasks') return 'all-tasks';
+    if (hash === 'dream-corner') return 'dream-corner';
+    if (hash === 'projects') return 'projects';
+    if (hash === 'focus') return 'focus';
+    if (hash === 'analytics') return 'analytics';
+    if (hash === 'settings') return 'settings';
   }
   return 'overview';
 }
@@ -428,7 +437,7 @@ export function App() {
                 {activePage === 'overview' ? (
                   <OverviewPage
                     state={state}
-                    onOpenSmartPlanner={() => handleNavigate('smart-planner')}
+                    onOpenSmartPlanner={() => handleNavigate('my-timetable')}
                     onOpenDreamCorner={() => handleNavigate('dream-corner')}
                     onQuickAddSlot={() =>
                       setQuickSlotModal({ mode: 'create', defaultDate: state.planningDate })
@@ -446,7 +455,17 @@ export function App() {
                     onMoveTask={handleMoveTask}
                     onDeleteTask={handleDeleteTask}
                     onToggleTaskComplete={handleToggleTaskComplete}
-                    onOpenSmartPlanner={() => handleNavigate('smart-planner')}
+                    onOpenSmartPlanner={() => handleNavigate('my-timetable')}
+                  />
+                ) : activePage === 'all-tasks' ? (
+                  <AllTasksPage
+                    state={state}
+                    isBusy={isBusy}
+                    onCreateTask={handleCreateTask}
+                    onUpdateTask={handleUpdateTask}
+                    onMoveTask={handleMoveTask}
+                    onToggleTaskComplete={handleToggleTaskComplete}
+                    onDeleteTask={handleDeleteTask}
                   />
                 ) : activePage === 'dream-corner' ? (
                   <DreamCornerPage
@@ -460,6 +479,31 @@ export function App() {
                     onToggleMilestone={handleToggleMilestone}
                     onDeleteMilestone={handleDeleteMilestone}
                   />
+                ) : activePage === 'projects' ? (
+                  <ComingSoonPage
+                    title="Projects"
+                    subtitle="Structured multi-step initiatives & boards"
+                    description="Organize larger goals into dedicated project spaces with milestones, linked timetable slots, and progress views — coming in a future DAYFLOW update."
+                    highlights={[
+                      'Dedicated workspaces grouping related tasks, deadlines, and notes',
+                      'Direct integration with My Timetable custom time blocks',
+                      'Real progress rollups powered by SQLite completion records',
+                    ]}
+                    onOpenTimetable={() => handleNavigate('my-timetable')}
+                    onOpenAllTasks={() => handleNavigate('all-tasks')}
+                    onOpenDreamCorner={() => handleNavigate('dream-corner')}
+                  />
+                ) : activePage === 'focus' ? (
+                  <FocusPage
+                    state={state}
+                    isBusy={isBusy}
+                    onCompleteTask={async (taskId) => {
+                      await handleToggleTaskComplete(taskId, true);
+                    }}
+                    onOpenTimetable={() => handleNavigate('my-timetable')}
+                  />
+                ) : activePage === 'analytics' ? (
+                  <AnalyticsPage state={state} />
                 ) : activePage === 'settings' ? (
                   <SettingsPage
                     savedThemePreferences={savedThemePreferences}

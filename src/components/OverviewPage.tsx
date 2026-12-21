@@ -132,7 +132,7 @@ export function OverviewPage({
             <p className="mt-3.5 max-w-lg text-[13.5px] leading-relaxed text-df-muted">
               {daySlots.length > 0
                 ? `${daySlots.length} custom time slot${daySlots.length === 1 ? '' : 's'} arranged for ${formatDateShort(state.planningDate)} with ${dayCompleted} completed and ${dayPending} pending task${dayPending === 1 ? '' : 's'}.`
-                : 'No custom time slots created for this day yet. Design your own timetable blocks inside Smart Planner.'}
+                : 'No custom time slots created for this day yet. Design your own timetable blocks inside My Timetable.'}
             </p>
 
             <div className="mt-6 flex flex-wrap items-center gap-2.5">
@@ -141,7 +141,7 @@ export function OverviewPage({
                 onClick={onOpenSmartPlanner}
                 className="df-btn-primary group inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold whitespace-nowrap"
               >
-                <span>Open Smart Planner</span>
+                <span>Open My Timetable</span>
                 <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </button>
 
@@ -364,7 +364,7 @@ export function OverviewPage({
               onClick={onOpenSmartPlanner}
               className="inline-flex items-center gap-1 text-xs font-semibold text-df-accent transition hover:text-df-accent-text"
             >
-              <span>Manage in Smart Planner</span>
+              <span>Manage in My Timetable</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
             </button>
           </div>

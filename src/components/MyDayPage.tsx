@@ -482,7 +482,7 @@ export function MyDayPage({
               onClick={onOpenSmartPlanner}
               className="group inline-flex items-center gap-1.5 rounded-xl border border-df-line bg-df-inset px-4 py-2.5 text-xs font-semibold text-df-ink transition hover:border-df-accent/40 hover:bg-df-elevated"
             >
-              <span>Open Smart Planner</span>
+              <span>Open My Timetable</span>
               <ArrowRight className="h-3.5 w-3.5 text-df-accent transition-transform duration-150 group-hover:translate-x-0.5" />
             </button>
           </div>
@@ -627,7 +627,7 @@ export function MyDayPage({
                   Tasks ({filteredTasks.length})
                 </h2>
                 <p className="text-[11px] text-df-muted">
-                  Synced across Smart Planner &amp; Overview — no duplicates
+                  Synced across My Timetable, All Tasks &amp; Overview — no duplicates
                 </p>
               </div>
               <button

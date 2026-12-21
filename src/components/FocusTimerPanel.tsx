@@ -368,14 +368,14 @@ export function FocusTimerPanel({
           Need a Full Timetable?
         </h3>
         <p className="mt-1 text-xs text-df-muted">
-          Adjust weekday hours, fixed commitments, and task splitting inside Smart Planner.
+          Adjust custom time slots and organize your schedule inside My Timetable.
         </p>
         <button
           type="button"
           onClick={onOpenSmartPlanner}
           className="group mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-df-line bg-df-inset px-3 py-2 text-xs font-semibold text-df-ink transition hover:border-df-accent/40 hover:bg-df-elevated"
         >
-          <span>Open Smart Planner</span>
+          <span>Open My Timetable</span>
           <ArrowRight className="h-3.5 w-3.5 text-df-accent transition-transform duration-150 group-hover:translate-x-0.5" />
         </button>
       </section>

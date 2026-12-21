@@ -33,16 +33,18 @@ export function HeaderBar({
   onQuickAddTask,
 }: HeaderBarProps) {
   const stepDays = planningMode === 'weekly' ? 7 : 1;
-  const crumb =
-    activePage === 'overview'
-      ? 'Overview'
-      : activePage === 'my-day'
-        ? 'My Day'
-        : activePage === 'dream-corner'
-          ? 'Dream Corner'
-          : activePage === 'settings'
-            ? 'Settings / Appearance'
-            : 'Smart Planner';
+  const crumbMap: Record<AppPage, string> = {
+    overview: 'Overview',
+    'my-day': 'My Day',
+    'my-timetable': 'My Timetable',
+    'all-tasks': 'All Tasks',
+    'dream-corner': 'Dream Corner',
+    projects: 'Projects',
+    focus: 'Focus',
+    analytics: 'Analytics',
+    settings: 'Settings / Appearance',
+  };
+  const crumb = crumbMap[activePage];
 
   return (
     <header className="df-header-glass sticky top-0 z-30 border-b">

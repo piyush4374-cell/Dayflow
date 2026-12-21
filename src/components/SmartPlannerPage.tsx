@@ -309,7 +309,7 @@ export function SmartPlannerPage({
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] tracking-[0.12em] uppercase text-df-muted">
               <span className="inline-flex items-center gap-2">
                 <span className="df-accent-dot-glow h-1.5 w-1.5 rounded-full" />
-                <span>Smart Planner</span>
+                <span>My Timetable</span>
               </span>
               <span className="text-df-muted/45">/</span>
               <span className="text-df-accent">{formatDateShort(state.planningDate)}</span>
@@ -344,7 +344,7 @@ export function SmartPlannerPage({
               {/* Daily / Weekly Switch */}
               <div
                 role="tablist"
-                aria-label="Smart Planner view"
+                aria-label="My Timetable view"
                 className="df-surface-inset inline-flex rounded-xl p-1"
               >
                 {(

@@ -49,11 +49,38 @@ describe('DAYFLOW UI End-to-End Integration & Refresh Persistence', () => {
       expect(within(primaryNav).getAllByRole('button').map((b) => b.textContent)).toEqual([
         expect.stringContaining('Overview'),
         expect.stringContaining('My Day'),
-        expect.stringContaining('Smart Planner'),
+        expect.stringContaining('My Timetable'),
+        expect.stringContaining('All Tasks'),
+        expect.stringContaining('Dream Corner'),
+        expect.stringContaining('Projects'),
+        expect.stringContaining('Focus'),
+        expect.stringContaining('Analytics'),
+        expect.stringContaining('Settings'),
       ]);
 
-      // Navigate to Smart Planner
-      fireEvent.click(within(primaryNav).getByRole('button', { name: /Smart Planner/i }));
+      // Verify Projects Coming Soon, All Tasks, Focus, and Analytics routes work
+      fireEvent.click(within(primaryNav).getByRole('button', { name: /Projects/i }));
+      await waitFor(() => {
+        expect(screen.getByText('Coming Soon')).toBeInTheDocument();
+      });
+
+      fireEvent.click(within(primaryNav).getByRole('button', { name: /All Tasks/i }));
+      await waitFor(() => {
+        expect(screen.getByText('Task Index')).toBeInTheDocument();
+      });
+
+      fireEvent.click(within(primaryNav).getByRole('button', { name: /Focus/i }));
+      await waitFor(() => {
+        expect(screen.getByText('Focus Session')).toBeInTheDocument();
+      });
+
+      fireEvent.click(within(primaryNav).getByRole('button', { name: /Analytics/i }));
+      await waitFor(() => {
+        expect(screen.getByText('Progress & Insights')).toBeInTheDocument();
+      });
+
+      // Navigate to My Timetable (replaces old Smart Planner)
+      fireEvent.click(within(primaryNav).getByRole('button', { name: /My Timetable/i }));
       await waitFor(() => {
         expect(screen.getByText('Personal Productivity Timetable')).toBeInTheDocument();
       });
@@ -122,7 +149,7 @@ describe('DAYFLOW UI End-to-End Integration & Refresh Persistence', () => {
       teardown();
       db.close();
     }
-  });
+  }, 15000);
 
   it('supports My Day empty state, Escape modal close, add/edit/filter/complete/delete task with confirmation, and Dream Corner + Overview integration', async () => {
     const db = new PlannerDatabase(':memory:');
@@ -149,13 +176,14 @@ describe('DAYFLOW UI End-to-End Integration & Refresh Persistence', () => {
 
       // Add a task on My Day
       fireEvent.click(screen.getAllByRole('button', { name: /^Add Task$/i })[0]);
-      fireEvent.change(screen.getByLabelText('Task Name'), {
+      const addDialog = await screen.findByRole('dialog');
+      fireEvent.change(within(addDialog).getByLabelText('Task Name'), {
         target: { value: 'Compiler Design Notes' },
       });
-      fireEvent.change(screen.getByLabelText('Priority'), {
+      fireEvent.change(within(addDialog).getByLabelText('Priority'), {
         target: { value: 'Urgent' },
       });
-      fireEvent.click(screen.getByRole('button', { name: /Create Task/i }));
+      fireEvent.click(within(addDialog).getByRole('button', { name: /Create Task/i }));
 
       await waitFor(() => {
         expect(screen.getByTestId('myday-total-tasks')).toHaveTextContent('1');
