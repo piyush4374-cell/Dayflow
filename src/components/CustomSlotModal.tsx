@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { formatDuration, timeToMinutes } from '../../shared/time';
 import type { CreateCustomSlotInput, CustomSlot } from '../../shared/types';
 import { MODAL_BACKDROP_VARIANTS, MODAL_PANEL_VARIANTS } from '../lib/motion';
-import { STUDY_CATEGORIES } from '../lib/theme';
+import { STUDY_CATEGORIES, getCategoryStyle } from '../lib/theme';
 import { useModalA11y } from '../lib/useModalA11y';
 
 export type SlotModalState =
@@ -184,7 +184,7 @@ export function CustomSlotModal({
                 </div>
                 <div>
                   <label htmlFor="slot-category" className="mb-1 block text-xs font-medium text-df-muted">
-                    Category
+                    Slot Colour / Category
                   </label>
                   <select
                     id="slot-category"
@@ -199,6 +199,29 @@ export function CustomSlotModal({
                     ))}
                   </select>
                 </div>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Slot colour presets">
+                {STUDY_CATEGORIES.map((cat) => {
+                  const style = getCategoryStyle(cat);
+                  const active = category === cat;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setCategory(cat)}
+                      aria-pressed={active}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[10.5px] font-medium transition ${
+                        active
+                          ? 'border-df-accent/45 bg-df-elevated text-df-ink'
+                          : 'border-df-line bg-df-inset text-df-muted hover:border-df-accent/30 hover:text-df-ink'
+                      }`}
+                    >
+                      <span className={`h-2 w-2 rounded-full ${style.accentBar}`} />
+                      <span>{cat}</span>
+                    </button>
+                  );
+                })}
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
@@ -245,14 +268,14 @@ export function CustomSlotModal({
 
               <div>
                 <label htmlFor="slot-notes" className="mb-1 block text-xs font-medium text-df-muted">
-                  Notes (optional)
+                  Description (optional)
                 </label>
                 <textarea
                   id="slot-notes"
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Optional goal or reminder for this time slot…"
+                  placeholder="Optional description, focus goal, or reminder for this time slot…"
                   className="df-input w-full rounded-xl px-3 py-2 text-xs"
                 />
               </div>

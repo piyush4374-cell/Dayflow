@@ -85,8 +85,24 @@ describe('DAYFLOW UI End-to-End Integration & Refresh Persistence', () => {
         expect(screen.getByText('Personal Productivity Timetable')).toBeInTheDocument();
       });
 
-      // Create arbitrary custom time slot (07:00 - 08:15)
-      fireEvent.click(screen.getByRole('button', { name: /^New Time Slot$/i }));
+      // Create two arbitrary custom time slots out of order (12:15-12:50 first, then 07:00-08:15)
+      fireEvent.click(screen.getAllByRole('button', { name: /^Create Time Slot$/i })[0]);
+      fireEvent.change(screen.getByLabelText('Slot Name'), {
+        target: { value: 'Midday Sprint' },
+      });
+      fireEvent.change(screen.getByLabelText('Start Time'), { target: { value: '12:15' } });
+      fireEvent.change(screen.getByLabelText('End Time'), { target: { value: '12:50' } });
+      fireEvent.change(screen.getByLabelText('Description (optional)'), {
+        target: { value: 'Quick check-in block' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: /^Create Slot$/i }));
+
+      await waitFor(() => {
+        expect(screen.getByText('Midday Sprint')).toBeInTheDocument();
+        expect(screen.getByTestId('planner-slot-count')).toHaveTextContent('1');
+      });
+
+      fireEvent.click(screen.getAllByRole('button', { name: /^Create Time Slot$/i })[0]);
       fireEvent.change(screen.getByLabelText('Slot Name'), {
         target: { value: 'Morning Deep Focus' },
       });
@@ -96,8 +112,14 @@ describe('DAYFLOW UI End-to-End Integration & Refresh Persistence', () => {
 
       await waitFor(() => {
         expect(screen.getByText('Morning Deep Focus')).toBeInTheDocument();
-        expect(screen.getByTestId('planner-slot-count')).toHaveTextContent('1');
+        expect(screen.getByTestId('planner-slot-count')).toHaveTextContent('2');
       });
+
+      // Verify chronological order (07:00 Morning Deep Focus renders before 12:15 Midday Sprint)
+      const headings = screen.getAllByRole('heading', { level: 3 }).map((el) => el.textContent);
+      expect(headings.indexOf('Morning Deep Focus')).toBeLessThan(
+        headings.indexOf('Midday Sprint')
+      );
 
       // Add a task right inside Morning Deep Focus
       fireEvent.click(screen.getByRole('button', { name: 'Add task to Morning Deep Focus' }));
@@ -108,6 +130,8 @@ describe('DAYFLOW UI End-to-End Integration & Refresh Persistence', () => {
 
       await waitFor(() => {
         expect(screen.getByText('Distributed Systems Notes')).toBeInTheDocument();
+        expect(screen.getByTestId('planner-total-tasks')).toHaveTextContent('1');
+        expect(screen.getByTestId('planner-remaining-count')).toHaveTextContent('1');
       });
 
       // Complete task and verify progress updates live
@@ -117,11 +141,36 @@ describe('DAYFLOW UI End-to-End Integration & Refresh Persistence', () => {
       await waitFor(() => {
         expect(screen.getByTestId('planner-completion-pct')).toHaveTextContent('100%');
         expect(screen.getByTestId('planner-completed-count')).toHaveTextContent('1');
+        expect(screen.getByTestId('planner-remaining-count')).toHaveTextContent('0');
       });
+
+      // Undo completion and verify stats return to pending
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Undo Distributed Systems Notes' })
+      );
+      await waitFor(() => {
+        expect(screen.getByTestId('planner-completion-pct')).toHaveTextContent('0%');
+        expect(screen.getByTestId('planner-completed-count')).toHaveTextContent('0');
+        expect(screen.getByTestId('planner-remaining-count')).toHaveTextContent('1');
+      });
+
+      // Mark completed again before reload check
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Mark "Distributed Systems Notes" completed' })
+      );
+      await waitFor(() => {
+        expect(screen.getByTestId('planner-completion-pct')).toHaveTextContent('100%');
+      });
+
+      // Mon-Sun strip navigation exists
+      const weekNav = screen.getByLabelText('Monday to Sunday navigation');
+      expect(within(weekNav).getByRole('button', { name: 'Previous week' })).toBeInTheDocument();
+      expect(within(weekNav).getByRole('button', { name: 'Next week' })).toBeInTheDocument();
 
       // Switch to Weekly view and back
       fireEvent.click(screen.getByRole('tab', { name: /^Weekly$/i }));
       expect(screen.getByText('Morning Deep Focus')).toBeInTheDocument();
+      expect(screen.getByText('Midday Sprint')).toBeInTheDocument();
       fireEvent.click(screen.getByRole('tab', { name: /^Daily$/i }));
 
       // Simulate page refresh
@@ -131,6 +180,24 @@ describe('DAYFLOW UI End-to-End Integration & Refresh Persistence', () => {
         expect(screen.getByText('Morning Deep Focus')).toBeInTheDocument();
         expect(screen.getByTestId('planner-completion-pct')).toHaveTextContent('100%');
       });
+
+      // Change task's scheduled day to 2026-12-22 via inline Day picker and verify it stays preserved
+      fireEvent.change(
+        screen.getByLabelText('Change scheduled day for Distributed Systems Notes'),
+        { target: { value: '2026-12-22' } }
+      );
+      await waitFor(() => {
+        expect(screen.getByTestId('planner-total-tasks')).toHaveTextContent('0');
+      });
+
+      // Jump to 2026-12-22 using Mon-Sun navigation strip if in view, verify task is scheduled there
+      const nextDayBtn = screen.queryByTestId('week-day-2026-12-22');
+      if (nextDayBtn) {
+        fireEvent.click(nextDayBtn);
+        await waitFor(() => {
+          expect(screen.getByTestId('planner-total-tasks')).toHaveTextContent('1');
+        });
+      }
 
       // Delete task permanently via confirmation modal
       fireEvent.click(
@@ -143,8 +210,8 @@ describe('DAYFLOW UI End-to-End Integration & Refresh Persistence', () => {
         expect(screen.getByTestId('planner-completed-count')).toHaveTextContent('0');
         expect(screen.queryByRole('button', { name: 'Edit task Distributed Systems Notes' })).not.toBeInTheDocument();
       });
-      // Completed-task history record remains preserved without leaving any active ghost task
-      expect(screen.getByText('Distributed Systems Notes')).toBeInTheDocument();
+      // Completed/reopened history records remain preserved (completed, reopened, completed) without any active ghost task
+      expect(screen.getAllByText('Distributed Systems Notes')).toHaveLength(3);
     } finally {
       teardown();
       db.close();

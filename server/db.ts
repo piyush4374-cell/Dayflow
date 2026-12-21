@@ -50,6 +50,7 @@ interface TaskRow {
   allow_split: number;
   break_duration_minutes: number | null;
   slot_id: string | null;
+  scheduled_date: string | null;
   status: TaskStatus;
   completed_at: string | null;
   sort_order: number;
@@ -179,6 +180,7 @@ function mapTaskRow(row: TaskRow): StudyTask {
     allowSplit: Boolean(row.allow_split),
     breakDurationMinutes: row.break_duration_minutes,
     slotId: row.slot_id ?? null,
+    scheduledDate: row.scheduled_date ?? null,
     status: row.status === 'completed' ? 'completed' : 'pending',
     completedAt: row.completed_at ?? null,
     sortOrder: Number.isFinite(row.sort_order) ? row.sort_order : 0,
@@ -479,6 +481,16 @@ export class PlannerDatabase {
     if (!taskColumns.has('sort_order')) {
       this.db.exec('ALTER TABLE tasks ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0;');
     }
+    if (!taskColumns.has('scheduled_date')) {
+      this.db.exec('ALTER TABLE tasks ADD COLUMN scheduled_date TEXT;');
+      this.db.exec(`
+        UPDATE tasks
+        SET scheduled_date = (
+          SELECT custom_slots.date FROM custom_slots WHERE custom_slots.id = tasks.slot_id
+        )
+        WHERE slot_id IS NOT NULL AND scheduled_date IS NULL;
+      `);
+    }
   }
 
   private seedDefaults(): void {
@@ -652,12 +664,18 @@ export class PlannerDatabase {
     if (input.fixedStartTime) {
       timeToMinutes(input.fixedStartTime);
     }
+    let resolvedSlot: CustomSlot | null = null;
     if (input.slotId) {
-      const slotExists = this.getSlotById(input.slotId);
-      if (!slotExists) {
+      resolvedSlot = this.getSlotById(input.slotId);
+      if (!resolvedSlot) {
         throw new Error(`Time slot not found: ${input.slotId}`);
       }
     }
+    const rawScheduledDate = input.scheduledDate ? input.scheduledDate.trim() : null;
+    if (rawScheduledDate && !/^\d{4}-\d{2}-\d{2}$/.test(rawScheduledDate)) {
+      throw new Error('A valid scheduled date (YYYY-MM-DD) is required.');
+    }
+    const scheduledDate = resolvedSlot ? resolvedSlot.date : rawScheduledDate;
 
     const now = new Date().toISOString();
     const id = `task-${randomUUID()}`;
@@ -672,9 +690,9 @@ export class PlannerDatabase {
         INSERT INTO tasks (
           id, title, description, category, estimated_minutes, priority, deadline,
           preferred_time, difficulty, fixed_start_time, fixed_date,
-          allow_split, break_duration_minutes, slot_id, status, completed_at, sort_order,
+          allow_split, break_duration_minutes, slot_id, scheduled_date, status, completed_at, sort_order,
           created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `)
       .run(
         id,
@@ -691,6 +709,7 @@ export class PlannerDatabase {
         input.allowSplit ? 1 : 0,
         input.breakDurationMinutes ?? null,
         input.slotId ?? null,
+        scheduledDate,
         status,
         status === 'completed' ? now : null,
         sortOrder,
@@ -729,9 +748,36 @@ export class PlannerDatabase {
       timeToMinutes(fixedStartTime);
     }
 
-    const slotId = patch.slotId !== undefined ? (patch.slotId || null) : existing.slotId;
-    if (slotId && !this.getSlotById(slotId)) {
-      throw new Error(`Time slot not found: ${slotId}`);
+    let slotId = patch.slotId !== undefined ? (patch.slotId || null) : existing.slotId;
+    let slotRecord: CustomSlot | null = null;
+    if (slotId) {
+      slotRecord = this.getSlotById(slotId);
+      if (!slotRecord) {
+        throw new Error(`Time slot not found: ${slotId}`);
+      }
+    }
+
+    let scheduledDate = existing.scheduledDate;
+    if (patch.scheduledDate !== undefined) {
+      const cleaned = patch.scheduledDate ? patch.scheduledDate.trim() : null;
+      if (cleaned && !/^\d{4}-\d{2}-\d{2}$/.test(cleaned)) {
+        throw new Error('A valid scheduled date (YYYY-MM-DD) is required.');
+      }
+      scheduledDate = cleaned;
+      if (
+        slotRecord &&
+        patch.slotId === undefined &&
+        scheduledDate !== slotRecord.date
+      ) {
+        // User changed the scheduled day away from the current slot's date: unassign cleanly
+        slotId = null;
+        slotRecord = null;
+      }
+    }
+
+    if (slotRecord && patch.slotId !== undefined) {
+      // Moving into a slot keeps scheduledDate synced to that slot's date
+      scheduledDate = slotRecord.date;
     }
 
     const now = new Date().toISOString();
@@ -757,6 +803,7 @@ export class PlannerDatabase {
           allow_split = ?,
           break_duration_minutes = ?,
           slot_id = ?,
+          scheduled_date = ?,
           status = ?,
           completed_at = ?,
           sort_order = ?,
@@ -777,6 +824,7 @@ export class PlannerDatabase {
         patch.allowSplit !== undefined ? (patch.allowSplit ? 1 : 0) : existing.allowSplit ? 1 : 0,
         patch.breakDurationMinutes !== undefined ? patch.breakDurationMinutes : existing.breakDurationMinutes,
         slotId,
+        scheduledDate,
         nextStatus,
         completedAt,
         patch.sortOrder !== undefined ? patch.sortOrder : existing.sortOrder,
@@ -801,14 +849,31 @@ export class PlannerDatabase {
     return this.getTaskById(id)!;
   }
 
-  moveTaskToSlot(taskId: string, params: { slotId: string | null; sortOrder?: number }): StudyTask {
+  moveTaskToSlot(
+    taskId: string,
+    params: { slotId: string | null; scheduledDate?: string | null; sortOrder?: number }
+  ): StudyTask {
     const existing = this.getTaskById(taskId);
     if (!existing) {
       throw new Error(`Task not found: ${taskId}`);
     }
     const nextSlotId = params.slotId || null;
-    if (nextSlotId && !this.getSlotById(nextSlotId)) {
-      throw new Error(`Time slot not found: ${nextSlotId}`);
+    let targetSlot: CustomSlot | null = null;
+    if (nextSlotId) {
+      targetSlot = this.getSlotById(nextSlotId);
+      if (!targetSlot) {
+        throw new Error(`Time slot not found: ${nextSlotId}`);
+      }
+    }
+    let nextScheduledDate = existing.scheduledDate;
+    if (targetSlot) {
+      nextScheduledDate = targetSlot.date;
+    } else if (params.scheduledDate !== undefined) {
+      const cleaned = params.scheduledDate ? params.scheduledDate.trim() : null;
+      if (cleaned && !/^\d{4}-\d{2}-\d{2}$/.test(cleaned)) {
+        throw new Error('A valid scheduled date (YYYY-MM-DD) is required.');
+      }
+      nextScheduledDate = cleaned;
     }
     const maxOrderRow = this.db
       .prepare("SELECT COALESCE(MAX(sort_order), -1) as max_ord FROM tasks WHERE COALESCE(slot_id, '') = ?")
@@ -816,8 +881,10 @@ export class PlannerDatabase {
     const nextOrder = params.sortOrder ?? maxOrderRow.max_ord + 1;
     const now = new Date().toISOString();
     this.db
-      .prepare('UPDATE tasks SET slot_id = ?, sort_order = ?, updated_at = ? WHERE id = ?')
-      .run(nextSlotId, nextOrder, now, taskId);
+      .prepare(
+        'UPDATE tasks SET slot_id = ?, scheduled_date = ?, sort_order = ?, updated_at = ? WHERE id = ?'
+      )
+      .run(nextSlotId, nextScheduledDate, nextOrder, now, taskId);
     return this.getTaskById(taskId)!;
   }
 
@@ -1117,24 +1184,52 @@ export class PlannerDatabase {
     this.assertSlotHasNoOverlap(nextDate, nextStart, nextEnd, id);
 
     const now = new Date().toISOString();
-    this.db
-      .prepare(`
-        UPDATE custom_slots SET
-          date = ?, name = ?, start_time = ?, end_time = ?, category = ?, notes = ?, updated_at = ?
-        WHERE id = ?
-      `)
-      .run(
-        nextDate,
-        nextName,
-        nextStart,
-        nextEnd,
-        patch.category !== undefined ? patch.category.trim() || 'General' : existing.category,
-        patch.notes !== undefined ? patch.notes.trim() : existing.notes,
-        now,
-        id
-      );
+    return this.inTransaction(() => {
+      this.db
+        .prepare(`
+          UPDATE custom_slots SET
+            date = ?, name = ?, start_time = ?, end_time = ?, category = ?, notes = ?, updated_at = ?
+          WHERE id = ?
+        `)
+        .run(
+          nextDate,
+          nextName,
+          nextStart,
+          nextEnd,
+          patch.category !== undefined ? patch.category.trim() || 'General' : existing.category,
+          patch.notes !== undefined ? patch.notes.trim() : existing.notes,
+          now,
+          id
+        );
 
-    return this.getSlotById(id)!;
+      // Keep tasks' scheduled_date synced when a slot moves to another day
+      if (nextDate !== existing.date) {
+        this.db
+          .prepare('UPDATE tasks SET scheduled_date = ?, updated_at = ? WHERE slot_id = ?')
+          .run(nextDate, now, id);
+      }
+
+      // Maintain chronological sort_order whenever date or time bounds change
+      if (
+        nextDate !== existing.date ||
+        nextStart !== existing.startTime ||
+        nextEnd !== existing.endTime
+      ) {
+        const datesToNormalize = new Set([existing.date, nextDate]);
+        const updOrder = this.db.prepare('UPDATE custom_slots SET sort_order = ? WHERE id = ?');
+        for (const d of datesToNormalize) {
+          const sorted = this.listSlots(d).sort((a, b) => {
+            const startDiff = timeToMinutes(a.startTime) - timeToMinutes(b.startTime);
+            return startDiff !== 0
+              ? startDiff
+              : timeToMinutes(a.endTime) - timeToMinutes(b.endTime);
+          });
+          sorted.forEach((slot, idx) => updOrder.run(idx, slot.id));
+        }
+      }
+
+      return this.getSlotById(id)!;
+    });
   }
 
   moveSlot(id: string, direction: 'up' | 'down'): void {

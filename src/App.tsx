@@ -1,6 +1,7 @@
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { AlertCircle, CheckCircle2, Loader2, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { formatDateShort } from '../shared/time';
 import { DEFAULT_THEME_PREFERENCES } from '../shared/themes';
 import type {
   AmbientThemeId,
@@ -218,10 +219,6 @@ export function App() {
     }
   };
 
-  const handleMoveSlot = async (id: string, direction: 'up' | 'down') => {
-    await runAction(() => plannerApi.moveSlot(id, direction));
-  };
-
   const handleDeleteSlot = async (id: string, taskAction: 'unassign' | 'delete') => {
     await runAction(
       () => plannerApi.deleteSlot(id, taskAction),
@@ -258,6 +255,15 @@ export function App() {
     await runAction(
       () => plannerApi.moveTask(taskId, { slotId }),
       slotId ? 'Moved task to time slot.' : 'Moved task to Unassigned.'
+    );
+  };
+
+  const handleChangeTaskDay = async (taskId: string, nextDate: string | null) => {
+    await runAction(
+      () => plannerApi.updateTask(taskId, { scheduledDate: nextDate }),
+      nextDate
+        ? `Scheduled task for ${formatDateShort(nextDate)}.`
+        : 'Cleared scheduled day for task.'
     );
   };
 
@@ -536,11 +542,11 @@ export function App() {
                     onChangeMode={handleChangeMode}
                     onCreateSlot={handleCreateSlot}
                     onUpdateSlot={handleUpdateSlot}
-                    onMoveSlot={handleMoveSlot}
                     onDeleteSlot={handleDeleteSlot}
                     onCreateTask={handleCreateTask}
                     onUpdateTask={handleUpdateTask}
                     onMoveTask={handleMoveTask}
+                    onChangeTaskDay={handleChangeTaskDay}
                     onToggleTaskComplete={handleToggleTaskComplete}
                     onDeleteTask={handleDeleteTask}
                   />

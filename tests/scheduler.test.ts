@@ -22,6 +22,7 @@ function makeTask(overrides: Partial<StudyTask> & { id: string; title: string })
     allowSplit: false,
     breakDurationMinutes: null,
     slotId: null,
+    scheduledDate: null,
     status: 'pending',
     completedAt: null,
     sortOrder: 0,

@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { Loader2, Plus, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { formatDateShort, formatTimeDisplay } from '../../shared/time';
+import { useEffect, useRef, useState } from 'react';
+import { formatDateShort, formatTimeDisplay, timeToMinutes } from '../../shared/time';
 import type {
   CreateStudyTaskInput,
   CustomSlot,
@@ -13,7 +13,7 @@ import { STUDY_CATEGORIES } from '../lib/theme';
 import { useModalA11y } from '../lib/useModalA11y';
 
 export type TaskModalState =
-  | { mode: 'create'; defaultSlotId?: string | null }
+  | { mode: 'create'; defaultSlotId?: string | null; defaultScheduledDate?: string | null }
   | { mode: 'edit'; task: StudyTask }
   | null;
 
@@ -44,14 +44,18 @@ export function TaskFormModal({
   const [customCategory, setCustomCategory] = useState('');
   const [priority, setPriority] = useState<Priority>('High');
   const [deadline, setDeadline] = useState('');
+  const [scheduledDate, setScheduledDate] = useState('');
   const [slotId, setSlotId] = useState<string>('');
   const [estimatedMinutes, setEstimatedMinutes] = useState(30);
   const [error, setError] = useState<string | null>(null);
+  const slotsRef = useRef(slots);
+  slotsRef.current = slots;
   const dialogRef = useModalA11y(Boolean(modal), onClose);
 
   useEffect(() => {
     setError(null);
     if (!modal) return;
+    const currentSlots = slotsRef.current;
     if (modal.mode === 'edit') {
       const t = modal.task;
       setTitle(t.title);
@@ -65,6 +69,8 @@ export function TaskFormModal({
       }
       setPriority(t.priority);
       setDeadline(t.deadline ?? '');
+      const linkedSlot = t.slotId ? currentSlots.find((s) => s.id === t.slotId) : undefined;
+      setScheduledDate(t.scheduledDate ?? linkedSlot?.date ?? '');
       setSlotId(t.slotId ?? '');
       setEstimatedMinutes(t.estimatedMinutes || 30);
     } else {
@@ -74,7 +80,12 @@ export function TaskFormModal({
       setCustomCategory('');
       setPriority('Medium');
       setDeadline(defaultDeadline);
-      setSlotId(modal.defaultSlotId ?? '');
+      const initialSlotId = modal.defaultSlotId ?? '';
+      const linkedSlot = initialSlotId
+        ? currentSlots.find((s) => s.id === initialSlotId)
+        : undefined;
+      setSlotId(initialSlotId);
+      setScheduledDate(linkedSlot?.date ?? modal.defaultScheduledDate ?? '');
       setEstimatedMinutes(30);
     }
   }, [modal, defaultDeadline]);
@@ -92,6 +103,7 @@ export function TaskFormModal({
       estimatedMinutes: Math.max(5, Math.round(Number(estimatedMinutes) || 30)),
       priority,
       deadline: deadline ? deadline : null,
+      scheduledDate: scheduledDate ? scheduledDate : null,
       slotId: slotId ? slotId : null,
     };
 
@@ -107,13 +119,27 @@ export function TaskFormModal({
     }
   };
 
-  // Group slots neatly by date for the dropdown
+  // Group slots neatly by date and sort chronologically inside each day
   const slotsByDate = slots.reduce<Record<string, CustomSlot[]>>((acc, slot) => {
     if (!acc[slot.date]) acc[slot.date] = [];
     acc[slot.date].push(slot);
     return acc;
   }, {});
-  const sortedDates = Object.keys(slotsByDate).sort();
+  for (const d of Object.keys(slotsByDate)) {
+    slotsByDate[d].sort((a, b) => {
+      try {
+        const diff = timeToMinutes(a.startTime) - timeToMinutes(b.startTime);
+        return diff !== 0 ? diff : timeToMinutes(a.endTime) - timeToMinutes(b.endTime);
+      } catch {
+        return a.startTime.localeCompare(b.startTime);
+      }
+    });
+  }
+  const sortedDates = Object.keys(slotsByDate).sort((a, b) => {
+    if (scheduledDate && a === scheduledDate) return -1;
+    if (scheduledDate && b === scheduledDate) return 1;
+    return a.localeCompare(b);
+  });
 
   return (
     <AnimatePresence>
@@ -184,30 +210,66 @@ export function TaskFormModal({
                 />
               </div>
 
-              <div>
-                <label
-                  htmlFor="task-slot-select"
-                  className="mb-1 block text-xs font-medium text-df-muted"
-                >
-                  Assigned Time Slot
-                </label>
-                <select
-                  id="task-slot-select"
-                  value={slotId}
-                  onChange={(e) => setSlotId(e.target.value)}
-                  className="df-input w-full rounded-xl px-2.5 py-2 text-xs font-medium"
-                >
-                  <option value="">Unassigned (keep in backlog)</option>
-                  {sortedDates.map((d) => (
-                    <optgroup key={d} label={formatDateShort(d)}>
-                      {slotsByDate[d].map((slot) => (
-                        <option key={slot.id} value={slot.id}>
-                          {slot.name} ({formatTimeDisplay(slot.startTime)} – {formatTimeDisplay(slot.endTime)})
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[152px_minmax(0,1fr)]">
+                <div>
+                  <label
+                    htmlFor="task-scheduled-date"
+                    className="mb-1 block text-xs font-medium text-df-muted"
+                  >
+                    Scheduled Day
+                  </label>
+                  <input
+                    id="task-scheduled-date"
+                    type="date"
+                    value={scheduledDate}
+                    onChange={(e) => {
+                      const nextDate = e.target.value;
+                      setScheduledDate(nextDate);
+                      if (slotId) {
+                        const currentSlot = slots.find((s) => s.id === slotId);
+                        if (currentSlot && currentSlot.date !== nextDate) {
+                          setSlotId('');
+                        }
+                      }
+                    }}
+                    className="df-input w-full rounded-xl px-2.5 py-2 text-xs tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="task-slot-select"
+                    className="mb-1 block text-xs font-medium text-df-muted"
+                  >
+                    Assigned Time Slot
+                  </label>
+                  <select
+                    id="task-slot-select"
+                    value={slotId}
+                    onChange={(e) => {
+                      const nextSlotId = e.target.value;
+                      setSlotId(nextSlotId);
+                      if (nextSlotId) {
+                        const matched = slots.find((s) => s.id === nextSlotId);
+                        if (matched) setScheduledDate(matched.date);
+                      }
+                    }}
+                    className="df-input w-full rounded-xl px-2.5 py-2 text-xs font-medium"
+                  >
+                    <option value="">Unassigned (keep in queue)</option>
+                    {sortedDates.map((d) => (
+                      <optgroup
+                        key={d}
+                        label={`${formatDateShort(d)}${scheduledDate && d === scheduledDate ? ' · Selected day' : ''}`}
+                      >
+                        {slotsByDate[d].map((slot) => (
+                          <option key={slot.id} value={slot.id}>
+                            {slot.name} ({formatTimeDisplay(slot.startTime)} – {formatTimeDisplay(slot.endTime)})
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               <div className="grid grid-cols-2 items-end gap-2.5">

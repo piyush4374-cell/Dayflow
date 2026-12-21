@@ -83,12 +83,14 @@ export function createPlannerApp(db: PlannerDatabase, staticDir?: string) {
 
   app.post('/api/tasks/:id/move', (req, res) => {
     try {
-      const { slotId, sortOrder } = (req.body ?? {}) as {
+      const { slotId, scheduledDate, sortOrder } = (req.body ?? {}) as {
         slotId?: string | null;
+        scheduledDate?: string | null;
         sortOrder?: number;
       };
       const task = db.moveTaskToSlot(req.params.id, {
         slotId: slotId ?? null,
+        scheduledDate,
         sortOrder,
       });
       res.json({ task, state: db.getBootstrapState() });

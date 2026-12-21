@@ -351,13 +351,22 @@ describe('DAYFLOW SQLite Persistence & API Integration', () => {
       });
       expect(task.status).toBe('pending');
       expect(task.slotId).toBe(slotA.id);
+      expect(task.scheduledDate).toBe('2026-12-21');
 
-      // Reorder slots and move task between slots
-      db1.moveSlot(slotB.id, 'up');
-      expect(db1.listSlots('2026-12-21')[0].id).toBe(slotB.id);
-
+      // Moving a task to another slot updates scheduledDate; editing slot startTime sorts chronologically
       db1.moveTaskToSlot(task.id, { slotId: slotB.id });
       db1.setTaskCompletion(task.id, { date: '2026-12-21', completed: true });
+      db1.updateSlot(slotB.id, { startTime: '06:10', endTime: '06:45' });
+      expect(db1.listSlots('2026-12-21').map((s) => s.id)).toEqual([slotB.id, slotA.id]);
+
+      // Manual reorder API remains intact
+      db1.moveSlot(slotA.id, 'up');
+      expect(db1.listSlots('2026-12-21')[0].id).toBe(slotA.id);
+
+      // Changing task scheduledDate to a different day unassigns from old slot without losing the task
+      const movedDayTask = db1.updateTask(task.id, { scheduledDate: '2026-12-22' });
+      expect(movedDayTask.slotId).toBeNull();
+      expect(movedDayTask.scheduledDate).toBe('2026-12-22');
 
       // Dream Corner CRUD + milestone auto-progress
       const dream = db1.createDream({
@@ -375,9 +384,15 @@ describe('DAYFLOW SQLite Persistence & API Integration', () => {
         db1!.createDream({ title: 'Bad URL', coverImageUrl: 'javascript:alert(1)' })
       ).toThrow(/valid http/i);
 
-      // Delete slotB while keeping task unassigned (no lost task)
+      // Put task back on slotB and move slotB to 2026-12-23 -> task scheduledDate follows slot
+      db1.moveTaskToSlot(task.id, { slotId: slotB.id });
+      db1.updateSlot(slotB.id, { date: '2026-12-23' });
+      expect(db1.getTaskById(task.id)?.scheduledDate).toBe('2026-12-23');
+
+      // Delete slotB while keeping task unassigned (no lost task, preserves scheduledDate)
       db1.deleteSlot(slotB.id, 'unassign');
       expect(db1.getTaskById(task.id)?.slotId).toBeNull();
+      expect(db1.getTaskById(task.id)?.scheduledDate).toBe('2026-12-23');
 
       // Reopen DB from disk to prove full persistence
       db1.close();
@@ -387,6 +402,7 @@ describe('DAYFLOW SQLite Persistence & API Integration', () => {
       expect(state.slots.map((s) => s.id)).toEqual([slotA.id]);
       expect(state.tasks).toHaveLength(1);
       expect(state.tasks[0].status).toBe('completed');
+      expect(state.tasks[0].scheduledDate).toBe('2026-12-23');
       expect(state.dreams).toHaveLength(1);
       expect(state.dreams[0].progressPercentage).toBe(50);
       expect(state.dreams[0].milestones.filter((m) => m.completed)).toHaveLength(1);

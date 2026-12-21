@@ -68,7 +68,7 @@ export const plannerApi = {
 
   moveTask(
     id: string,
-    params: { slotId: string | null; sortOrder?: number }
+    params: { slotId: string | null; scheduledDate?: string | null; sortOrder?: number }
   ): Promise<{ state: PlannerBootstrapState }> {
     return requestJson(`/api/tasks/${encodeURIComponent(id)}/move`, {
       method: 'POST',

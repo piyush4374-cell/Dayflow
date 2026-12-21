@@ -53,6 +53,7 @@ export interface StudyTask {
   allowSplit: boolean;
   breakDurationMinutes: number | null;
   slotId: string | null;
+  scheduledDate: string | null;
   status: TaskStatus;
   completedAt: string | null;
   sortOrder: number;
@@ -74,6 +75,7 @@ export interface CreateStudyTaskInput {
   allowSplit?: boolean;
   breakDurationMinutes?: number | null;
   slotId?: string | null;
+  scheduledDate?: string | null;
   status?: TaskStatus;
   sortOrder?: number;
 }
