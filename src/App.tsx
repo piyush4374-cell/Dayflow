@@ -1,29 +1,25 @@
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { AlertCircle, CheckCircle2, Loader2, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { addDaysIso, minutesToTime, timeToMinutes } from '../shared/time';
 import { DEFAULT_THEME_PREFERENCES } from '../shared/themes';
 import type {
   AmbientThemeId,
-  CreateFixedCommitmentInput,
+  CreateCustomSlotInput,
+  CreateDreamInput,
   CreateStudyTaskInput,
   PlannerBootstrapState,
   PlanningMode,
-  ScheduledSession,
   ThemePreferences,
-  UnscheduledTaskReason,
-  Weekday,
-  WeekdayAvailability,
 } from '../shared/types';
+import { CustomSlotModal, type SlotModalState } from './components/CustomSlotModal';
+import { DreamCornerPage } from './components/DreamCornerPage';
 import { HeaderBar } from './components/HeaderBar';
-import { InsightsColumn } from './components/InsightsColumn';
 import { MyDayPage } from './components/MyDayPage';
 import { OverviewPage } from './components/OverviewPage';
-import { SessionEditorModal, type SessionModalState } from './components/SessionEditorModal';
 import { SettingsPage } from './components/SettingsPage';
 import { SidebarNav, type AppPage } from './components/SidebarNav';
-import { TaskStudioColumn } from './components/TaskStudioColumn';
-import { TimetableCanvas, type TimetableView } from './components/TimetableCanvas';
+import { SmartPlannerPage } from './components/SmartPlannerPage';
+import { TaskFormModal, type TaskModalState } from './components/TaskFormModal';
 import { plannerApi } from './lib/api';
 import { PAGE_TRANSITION_VARIANTS, TOAST_VARIANTS } from './lib/motion';
 import {
@@ -36,6 +32,7 @@ function readInitialPage(): AppPage {
   if (typeof window !== 'undefined') {
     if (window.location.hash === '#smart-planner') return 'smart-planner';
     if (window.location.hash === '#my-day') return 'my-day';
+    if (window.location.hash === '#dream-corner') return 'dream-corner';
     if (window.location.hash === '#settings') return 'settings';
   }
   return 'overview';
@@ -62,9 +59,8 @@ export function App() {
   const [activePage, setActivePage] = useState<AppPage>(readInitialPage);
   const [isLoading, setIsLoading] = useState(true);
   const [isBusy, setIsBusy] = useState(false);
-  const [view, setView] = useState<TimetableView>('timeline');
-  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
-  const [modal, setModal] = useState<SessionModalState>(null);
+  const [quickSlotModal, setQuickSlotModal] = useState<SlotModalState>(null);
+  const [quickTaskModal, setQuickTaskModal] = useState<TaskModalState>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [savedThemePreferences, setSavedThemePreferences] = useState<ThemePreferences>(
     loadCachedThemePreferences
@@ -98,9 +94,7 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    const onHashChange = () => {
-      setActivePage(readInitialPage());
-    };
+    const onHashChange = () => setActivePage(readInitialPage());
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
@@ -122,9 +116,6 @@ export function App() {
       if (data.themePreferences) {
         setSavedThemePreferences(data.themePreferences);
         saveCachedThemePreferences(data.themePreferences);
-      }
-      if (data.planningMode === 'weekly') {
-        setView('weekly');
       }
     } catch (err) {
       showToast('error', (err as Error).message || 'Failed to load DAYFLOW data.');
@@ -155,21 +146,11 @@ export function App() {
     [showToast]
   );
 
-  const selectedSession = useMemo(() => {
-    if (!state || !selectedSessionId) return null;
-    return state.activeSchedule.sessions.find((s) => s.id === selectedSessionId) ?? null;
-  }, [state, selectedSessionId]);
-
   const handleChangeDate = async (nextDate: string) => {
     await runAction(() => plannerApi.updatePreferences({ planningDate: nextDate }));
   };
 
   const handleChangeMode = async (mode: PlanningMode) => {
-    if (mode === 'weekly') {
-      setView('weekly');
-    } else if (view === 'weekly') {
-      setView('timeline');
-    }
     await runAction(() => plannerApi.updatePreferences({ planningMode: mode }));
   };
 
@@ -178,10 +159,7 @@ export function App() {
     successMsg?: string
   ) => {
     const previous = savedThemePrefsRef.current;
-    const nextPrefs: ThemePreferences = {
-      ...previous,
-      ...patch,
-    };
+    const nextPrefs: ThemePreferences = { ...previous, ...patch };
     const seq = ++themeSaveSeqRef.current;
     savedThemePrefsRef.current = nextPrefs;
     setSavedThemePreferences(nextPrefs);
@@ -208,48 +186,49 @@ export function App() {
     }
   };
 
-  const handleApplyTheme = async (themeId: AmbientThemeId) => {
-    await handlePersistThemePreferences(
-      { themeId },
-      'Theme applied and saved to DAYFLOW.'
-    );
+  // Custom Time Slot handlers
+  const handleCreateSlot = async (input: CreateCustomSlotInput) => {
+    setIsBusy(true);
+    try {
+      const res = await plannerApi.createSlot(input);
+      setState(res.state);
+      showToast('success', `Created slot "${input.name}".`);
+    } finally {
+      setIsBusy(false);
+    }
   };
 
-  const handleUpdateAmbient = async (patch: Partial<Omit<ThemePreferences, 'themeId'>>) => {
-    await handlePersistThemePreferences(patch);
+  const handleUpdateSlot = async (id: string, patch: Partial<CreateCustomSlotInput>) => {
+    setIsBusy(true);
+    try {
+      const res = await plannerApi.updateSlot(id, patch);
+      setState(res.state);
+      showToast('success', 'Updated time slot.');
+    } finally {
+      setIsBusy(false);
+    }
   };
 
-  const handleResetTheme = async () => {
-    setPreviewThemeId(null);
-    await handlePersistThemePreferences(
-      DEFAULT_THEME_PREFERENCES,
-      'Reset to default Emerald Galaxy theme.'
-    );
+  const handleMoveSlot = async (id: string, direction: 'up' | 'down') => {
+    await runAction(() => plannerApi.moveSlot(id, direction));
   };
 
-  const handleGenerate = async () => {
-    if (!state) return;
+  const handleDeleteSlot = async (id: string, taskAction: 'unassign' | 'delete') => {
     await runAction(
-      () =>
-        plannerApi.generateSchedule({
-          planningDate: state.planningDate,
-          mode: state.planningMode,
-          preserveCompleted: true,
-        }),
-      `Generated ${state.planningMode} study timetable.`
+      () => plannerApi.deleteSlot(id, taskAction),
+      taskAction === 'delete'
+        ? 'Removed slot and permanently deleted its tasks.'
+        : 'Removed slot (tasks moved to Unassigned).'
     );
   };
 
-  const handleSaveSchedule = async (name?: string) => {
-    await runAction(() => plannerApi.saveSchedule(name), 'Saved schedule snapshot.');
-  };
-
+  // Task handlers
   const handleCreateTask = async (input: CreateStudyTaskInput) => {
     setIsBusy(true);
     try {
       const res = await plannerApi.createTask(input);
       setState(res.state);
-      showToast('success', `Added "${input.title}" to queue.`);
+      showToast('success', `Added "${input.title}".`);
     } finally {
       setIsBusy(false);
     }
@@ -260,42 +239,21 @@ export function App() {
     try {
       const res = await plannerApi.updateTask(id, patch);
       setState(res.state);
-      showToast('success', 'Updated study task.');
+      showToast('success', 'Updated task.');
     } finally {
       setIsBusy(false);
     }
+  };
+
+  const handleMoveTask = async (taskId: string, slotId: string | null) => {
+    await runAction(
+      () => plannerApi.moveTask(taskId, { slotId }),
+      slotId ? 'Moved task to time slot.' : 'Moved task to Unassigned.'
+    );
   };
 
   const handleDeleteTask = async (id: string) => {
-    await runAction(() => plannerApi.deleteTask(id), 'Deleted task from queue.');
-  };
-
-  const handleUpdateAvailability = async (
-    weekday: Weekday,
-    patch: Partial<Omit<WeekdayAvailability, 'weekday' | 'updatedAt'>>
-  ) => {
-    setIsBusy(true);
-    try {
-      const res = await plannerApi.updateAvailability(weekday, patch);
-      setState(res.state);
-    } finally {
-      setIsBusy(false);
-    }
-  };
-
-  const handleCreateCommitment = async (input: CreateFixedCommitmentInput) => {
-    setIsBusy(true);
-    try {
-      const res = await plannerApi.createCommitment(input);
-      setState(res.state);
-      showToast('success', `Added commitment "${input.title}".`);
-    } finally {
-      setIsBusy(false);
-    }
-  };
-
-  const handleDeleteCommitment = async (id: string) => {
-    await runAction(() => plannerApi.deleteCommitment(id), 'Removed commitment.');
+    await runAction(() => plannerApi.deleteTask(id), 'Permanently deleted task.');
   };
 
   const handleToggleTaskComplete = async (taskId: string, completed: boolean) => {
@@ -306,188 +264,57 @@ export function App() {
           date: state.planningDate,
           completed,
         }),
-      completed ? 'Marked task completed.' : 'Reopened task.'
+      completed ? 'Marked task completed.' : 'Marked task pending.'
     );
   };
 
-  const handleRescheduleTaskFromMyDay = async (taskId: string, sessionId?: string) => {
-    if (!state) return;
-    await runAction(
-      () =>
-        plannerApi.rescheduleTask({
-          taskId,
-          sessionId,
-          date: state.planningDate,
-        }),
-      'Rescheduled task to next available slot.'
-    );
-  };
-
-  const handleToggleComplete = async (session: ScheduledSession) => {
-    const nextStatus = session.status === 'completed' ? 'planned' : 'completed';
-    await runAction(
-      () => plannerApi.updateSession(session.id, { status: nextStatus }),
-      nextStatus === 'completed' ? `Completed "${session.title}".` : `Reopened "${session.title}".`
-    );
-  };
-
-  const handleSkipSession = async (session: ScheduledSession) => {
-    await runAction(
-      () => plannerApi.updateSession(session.id, { status: 'skipped' }),
-      `Skipped "${session.title}".`
-    );
-  };
-
-  const handleMoveSessionMinutes = async (session: ScheduledSession, deltaMinutes: number) => {
-    const nextStartMin = timeToMinutes(session.startTime) + deltaMinutes;
-    const nextEndMin = timeToMinutes(session.endTime) + deltaMinutes;
-    if (nextStartMin < 0 || nextEndMin > 24 * 60) {
-      showToast('error', 'Cannot move session outside the day boundaries.');
-      return;
-    }
-    await runAction(
-      () =>
-        plannerApi.updateSession(session.id, {
-          startTime: minutesToTime(nextStartMin),
-          endTime: minutesToTime(nextEndMin),
-        }),
-      `Moved "${session.title}" to ${minutesToTime(nextStartMin)}.`
-    );
-  };
-
-  const handleRescheduleSession = async (session: ScheduledSession) => {
-    if (!session.taskId) return;
-    await runAction(
-      () =>
-        plannerApi.rescheduleTask({
-          taskId: session.taskId!,
-          sessionId: session.id,
-        }),
-      `Rescheduled "${session.title}" to next open slot.`
-    );
-  };
-
-  const handleDeleteSessionOnly = async (session: ScheduledSession) => {
-    await runAction(
-      () => plannerApi.deleteSession(session.id),
-      `Removed session from timetable (original task preserved).`
-    );
-    if (selectedSessionId === session.id) {
-      setSelectedSessionId(null);
-    }
-  };
-
-  const handleAutoAddUnscheduled = async (taskId: string) => {
-    await runAction(
-      () => plannerApi.rescheduleTask({ taskId }),
-      'Placed unscheduled task into next available slot.'
-    );
-  };
-
-  const handleManualAddUnscheduled = (item: UnscheduledTaskReason) => {
-    if (!state) return;
-    const task = state.tasks.find((t) => t.id === item.taskId);
-    if (!task) return;
-    setModal({ mode: 'add-unscheduled', task, unscheduled: item });
-  };
-
-  const handleEnableSplitAndRegenerate = async (taskId: string) => {
-    if (!state) return;
+  // Dream Corner handlers
+  const handleCreateDream = async (input: CreateDreamInput) => {
     setIsBusy(true);
     try {
-      await plannerApi.updateTask(taskId, { allowSplit: true });
-      const res = await plannerApi.generateSchedule({
-        planningDate: state.planningDate,
-        mode: state.planningMode,
-        preserveCompleted: true,
-      });
+      const res = await plannerApi.createDream(input);
       setState(res.state);
-      showToast('success', 'Enabled task splitting and regenerated timetable.');
-    } catch (err) {
-      showToast('error', (err as Error).message);
+      showToast('success', `Added dream "${input.title}".`);
     } finally {
       setIsBusy(false);
     }
   };
 
-  const handleLoadSampleData = async () => {
-    if (!state) return;
-    const baseDate = state.planningDate;
+  const handleUpdateDream = async (id: string, patch: Partial<CreateDreamInput>) => {
     setIsBusy(true);
     try {
-      await plannerApi.createCommitment({
-        title: 'Systems Architecture Lecture',
-        date: baseDate,
-        startTime: '11:30',
-        endTime: '12:30',
-        category: 'Lecture',
-      });
-
-      const sampleTasks: CreateStudyTaskInput[] = [
-        {
-          title: 'Graph Algorithms & Shortest Paths',
-          description: 'Review Dijkstra, Bellman-Ford, and solve 4 timed problems.',
-          category: 'Algorithms',
-          estimatedMinutes: 90,
-          priority: 'Urgent',
-          deadline: baseDate,
-          preferredTime: 'Morning',
-          difficulty: 'Hard',
-          allowSplit: true,
-        },
-        {
-          title: 'Linear Algebra Eigenvalue Proofs',
-          description: 'Complete Chapter 5 problem set and verify diagonalization proofs.',
-          category: 'Mathematics',
-          estimatedMinutes: 75,
-          priority: 'High',
-          deadline: addDaysIso(baseDate, 1),
-          preferredTime: 'Afternoon',
-          difficulty: 'Medium',
-          allowSplit: true,
-        },
-        {
-          title: 'Research Paper Reading & Synthesis',
-          description: 'Annotate attention mechanisms paper and write key takeaways.',
-          category: 'Reading & Notes',
-          estimatedMinutes: 60,
-          priority: 'Medium',
-          deadline: addDaysIso(baseDate, 2),
-          preferredTime: 'Evening',
-          difficulty: 'Easy',
-          allowSplit: false,
-        },
-        {
-          title: 'Physics Lab Pre-Briefing Prep',
-          description: 'Fixed prep block before lab check-in.',
-          category: 'Physics',
-          estimatedMinutes: 45,
-          priority: 'High',
-          deadline: baseDate,
-          preferredTime: 'Afternoon',
-          difficulty: 'Medium',
-          fixedStartTime: '15:00',
-          fixedDate: baseDate,
-          allowSplit: false,
-        },
-      ];
-
-      for (const task of sampleTasks) {
-        await plannerApi.createTask(task);
-      }
-
-      const generated = await plannerApi.generateSchedule({
-        planningDate: baseDate,
-        mode: state.planningMode,
-        preserveCompleted: false,
-      });
-      setState(generated.state);
-      showToast('success', 'Loaded sample study tasks and generated timetable.');
-    } catch (err) {
-      showToast('error', (err as Error).message);
+      const res = await plannerApi.updateDream(id, patch);
+      setState(res.state);
+      showToast('success', 'Updated dream.');
     } finally {
       setIsBusy(false);
     }
+  };
+
+  const handleSetDreamAchieved = async (id: string, achieved: boolean) => {
+    await runAction(
+      () => plannerApi.setDreamAchieved(id, achieved),
+      achieved ? 'Dream achieved — congratulations!' : 'Dream reopened.'
+    );
+  };
+
+  const handleDeleteDream = async (id: string) => {
+    await runAction(() => plannerApi.deleteDream(id), 'Removed dream.');
+  };
+
+  const handleCreateMilestone = async (dreamId: string, title: string) => {
+    await runAction(() => plannerApi.createMilestone(dreamId, title), 'Added milestone.');
+  };
+
+  const handleToggleMilestone = async (milestoneId: string, completed: boolean) => {
+    await runAction(
+      () => plannerApi.updateMilestone(milestoneId, { completed }),
+      completed ? 'Milestone achieved!' : 'Milestone reopened.'
+    );
+  };
+
+  const handleDeleteMilestone = async (milestoneId: string) => {
+    await runAction(() => plannerApi.deleteMilestone(milestoneId), 'Removed milestone.');
   };
 
   if (isLoading || !state) {
@@ -501,7 +328,7 @@ export function App() {
           <div>
             <p className="font-display text-sm font-semibold text-df-ink">Loading DAYFLOW</p>
             <p className="mt-0.5 text-xs text-df-muted">
-              Syncing tasks, timetable, and focus history…
+              Syncing your timetable, tasks, dreams, and theme…
             </p>
           </div>
         </div>
@@ -509,238 +336,194 @@ export function App() {
     );
   }
 
-  const todayStudySessionCount = state.activeSchedule.sessions.filter(
-    (s) => s.date === state.planningDate && s.kind === 'study'
-  ).length;
+  const todaySlotCount = state.slots.filter((s) => s.date === state.planningDate).length;
 
   return (
     <MotionConfig reducedMotion="user">
-    <div className="relative min-h-screen overflow-x-clip text-df-ink">
-      <AmbientStage />
-      <div className="relative z-10 min-h-screen lg:flex">
-      <SidebarNav
-        activePage={activePage}
-        taskCount={state.tasks.length}
-        todaySessionCount={todayStudySessionCount}
-        onNavigate={handleNavigate}
-      />
+      <div className="relative min-h-screen overflow-x-clip text-df-ink">
+        <AmbientStage />
+        <div className="relative z-10 min-h-screen lg:flex">
+          <SidebarNav
+            activePage={activePage}
+            taskCount={state.tasks.length}
+            todaySessionCount={todaySlotCount}
+            onNavigate={handleNavigate}
+          />
 
-      <div className="min-w-0 flex-1">
-        <HeaderBar
-          activePage={activePage}
-          planningDate={state.planningDate}
-          planningMode={state.planningMode}
-          hasGeneratedSessions={state.activeSchedule.sessions.some((s) => s.kind === 'study')}
-          isBusy={isBusy}
-          onChangeDate={handleChangeDate}
-          onChangeMode={handleChangeMode}
-          onGenerate={handleGenerate}
-          onSaveSchedule={() => void handleSaveSchedule()}
-        />
+          <div className="min-w-0 flex-1">
+            <HeaderBar
+              activePage={activePage}
+              planningDate={state.planningDate}
+              planningMode={state.planningMode}
+              isBusy={isBusy}
+              onChangeDate={handleChangeDate}
+              onChangeMode={handleChangeMode}
+              onQuickAddSlot={() =>
+                setQuickSlotModal({ mode: 'create', defaultDate: state.planningDate })
+              }
+              onQuickAddTask={() => setQuickTaskModal({ mode: 'create', defaultSlotId: null })}
+            />
 
-        {/* Toast Notification */}
-        <AnimatePresence>
-          {toast && (
-            <motion.div
-              key={`${toast.kind}-${toast.text}`}
-              role={toast.kind === 'error' ? 'alert' : 'status'}
-              aria-live={toast.kind === 'error' ? 'assertive' : 'polite'}
-              variants={TOAST_VARIANTS}
-              initial="initial"
-              animate="animate"
-              exit="exit"
-              className="df-modal-glass fixed right-5 bottom-5 z-50 flex max-w-sm items-center gap-2.5 overflow-hidden rounded-2xl px-4 py-3 text-xs font-medium"
-              style={{
-                borderColor:
-                  toast.kind === 'error' ? 'var(--df-danger-border)' : 'var(--df-border-active)',
-              }}
-            >
-              <span
-                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg ${
-                  toast.kind === 'error'
-                    ? 'bg-[var(--df-danger-bg)] text-[var(--df-danger-text)]'
-                    : 'bg-df-accent/14 text-df-accent'
-                }`}
+            {/* Toast Notification */}
+            <AnimatePresence>
+              {toast && (
+                <motion.div
+                  key={`${toast.kind}-${toast.text}`}
+                  role={toast.kind === 'error' ? 'alert' : 'status'}
+                  aria-live={toast.kind === 'error' ? 'assertive' : 'polite'}
+                  variants={TOAST_VARIANTS}
+                  initial="initial"
+                  animate="animate"
+                  exit="exit"
+                  className="df-modal-glass fixed right-5 bottom-5 z-50 flex max-w-sm items-center gap-2.5 overflow-hidden rounded-2xl px-4 py-3 text-xs font-medium"
+                  style={{
+                    borderColor:
+                      toast.kind === 'error'
+                        ? 'var(--df-danger-border)'
+                        : 'var(--df-border-active)',
+                  }}
+                >
+                  <span
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg ${
+                      toast.kind === 'error'
+                        ? 'bg-[var(--df-danger-bg)] text-[var(--df-danger-text)]'
+                        : 'bg-df-accent/14 text-df-accent'
+                    }`}
+                  >
+                    {toast.kind === 'error' ? (
+                      <AlertCircle className="h-3.5 w-3.5" />
+                    ) : (
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                    )}
+                  </span>
+                  <span className="text-df-ink">{toast.text}</span>
+                  <button
+                    type="button"
+                    aria-label="Dismiss notification"
+                    onClick={() => setToast(null)}
+                    className="ml-1 rounded-md p-1 text-df-muted transition hover:bg-df-elevated hover:text-df-ink active:scale-90"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                  <span
+                    aria-hidden="true"
+                    className="df-toast-progress absolute inset-x-0 bottom-0 h-[2px]"
+                    style={{
+                      backgroundColor:
+                        toast.kind === 'error' ? 'var(--df-danger-text)' : 'var(--df-accent)',
+                    }}
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activePage}
+                variants={PAGE_TRANSITION_VARIANTS}
+                initial="initial"
+                animate="animate"
+                exit="exit"
               >
-                {toast.kind === 'error' ? (
-                  <AlertCircle className="h-3.5 w-3.5" />
+                {activePage === 'overview' ? (
+                  <OverviewPage
+                    state={state}
+                    onOpenSmartPlanner={() => handleNavigate('smart-planner')}
+                    onOpenDreamCorner={() => handleNavigate('dream-corner')}
+                    onQuickAddSlot={() =>
+                      setQuickSlotModal({ mode: 'create', defaultDate: state.planningDate })
+                    }
+                  />
+                ) : activePage === 'my-day' ? (
+                  <MyDayPage
+                    state={state}
+                    isBusy={isBusy}
+                    onSelectDate={handleChangeDate}
+                    onCreateSlot={handleCreateSlot}
+                    onUpdateSlot={handleUpdateSlot}
+                    onCreateTask={handleCreateTask}
+                    onUpdateTask={handleUpdateTask}
+                    onMoveTask={handleMoveTask}
+                    onDeleteTask={handleDeleteTask}
+                    onToggleTaskComplete={handleToggleTaskComplete}
+                    onOpenSmartPlanner={() => handleNavigate('smart-planner')}
+                  />
+                ) : activePage === 'dream-corner' ? (
+                  <DreamCornerPage
+                    dreams={state.dreams}
+                    isBusy={isBusy}
+                    onCreateDream={handleCreateDream}
+                    onUpdateDream={handleUpdateDream}
+                    onSetDreamAchieved={handleSetDreamAchieved}
+                    onDeleteDream={handleDeleteDream}
+                    onCreateMilestone={handleCreateMilestone}
+                    onToggleMilestone={handleToggleMilestone}
+                    onDeleteMilestone={handleDeleteMilestone}
+                  />
+                ) : activePage === 'settings' ? (
+                  <SettingsPage
+                    savedThemePreferences={savedThemePreferences}
+                    activeThemePreferences={activeThemePreferences}
+                    isBusy={isBusy}
+                    onPreviewTheme={(themeId) => setPreviewThemeId(themeId)}
+                    onRevertPreview={() => setPreviewThemeId(null)}
+                    onApplyTheme={async (themeId) => {
+                      await handlePersistThemePreferences(
+                        { themeId },
+                        'Theme applied and saved to DAYFLOW.'
+                      );
+                    }}
+                    onUpdateAmbient={async (patch) => {
+                      await handlePersistThemePreferences(patch);
+                    }}
+                    onResetDefault={async () => {
+                      setPreviewThemeId(null);
+                      await handlePersistThemePreferences(
+                        DEFAULT_THEME_PREFERENCES,
+                        'Reset to default Emerald Galaxy theme.'
+                      );
+                    }}
+                  />
                 ) : (
-                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  <SmartPlannerPage
+                    state={state}
+                    isBusy={isBusy}
+                    onSelectDate={handleChangeDate}
+                    onChangeMode={handleChangeMode}
+                    onCreateSlot={handleCreateSlot}
+                    onUpdateSlot={handleUpdateSlot}
+                    onMoveSlot={handleMoveSlot}
+                    onDeleteSlot={handleDeleteSlot}
+                    onCreateTask={handleCreateTask}
+                    onUpdateTask={handleUpdateTask}
+                    onMoveTask={handleMoveTask}
+                    onToggleTaskComplete={handleToggleTaskComplete}
+                    onDeleteTask={handleDeleteTask}
+                  />
                 )}
-              </span>
-              <span className="text-df-ink">{toast.text}</span>
-              <button
-                type="button"
-                aria-label="Dismiss notification"
-                onClick={() => setToast(null)}
-                className="ml-1 rounded-md p-1 text-df-muted transition hover:bg-df-elevated hover:text-df-ink active:scale-90"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-              <span
-                aria-hidden="true"
-                className="df-toast-progress absolute inset-x-0 bottom-0 h-[2px]"
-                style={{
-                  backgroundColor:
-                    toast.kind === 'error' ? 'var(--df-danger-text)' : 'var(--df-accent)',
-                }}
-              />
-            </motion.div>
-          )}
-        </AnimatePresence>
+              </motion.div>
+            </AnimatePresence>
+          </div>
 
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activePage}
-            variants={PAGE_TRANSITION_VARIANTS}
-            initial="initial"
-            animate="animate"
-            exit="exit"
-          >
-            {activePage === 'overview' ? (
-              <OverviewPage
-                state={state}
-                isBusy={isBusy}
-                onOpenSmartPlanner={() => handleNavigate('smart-planner')}
-                onGeneratePlan={handleGenerate}
-                onLoadSampleData={handleLoadSampleData}
-                onToggleComplete={handleToggleComplete}
-              />
-            ) : activePage === 'my-day' ? (
-              <MyDayPage
-                state={state}
-                isBusy={isBusy}
-                onCreateTask={handleCreateTask}
-                onUpdateTask={handleUpdateTask}
-                onDeleteTask={handleDeleteTask}
-                onToggleTaskComplete={handleToggleTaskComplete}
-                onRescheduleTask={handleRescheduleTaskFromMyDay}
-                onRescheduleUnfinished={handleGenerate}
-                onEditSession={(session) => setModal({ mode: 'edit', session })}
-                onOpenSmartPlanner={() => handleNavigate('smart-planner')}
-              />
-            ) : activePage === 'settings' ? (
-              <SettingsPage
-                savedThemePreferences={savedThemePreferences}
-                activeThemePreferences={activeThemePreferences}
-                isBusy={isBusy}
-                onPreviewTheme={(themeId) => setPreviewThemeId(themeId)}
-                onRevertPreview={() => setPreviewThemeId(null)}
-                onApplyTheme={handleApplyTheme}
-                onUpdateAmbient={handleUpdateAmbient}
-                onResetDefault={handleResetTheme}
-              />
-            ) : (
-              /* Three-Column Soft Minimal DAYFLOW Smart Planner Workspace */
-              <div className="mx-auto grid max-w-[1600px] grid-cols-1 gap-4 px-4 py-5 sm:px-6 xl:grid-cols-[308px_minmax(0,1fr)_296px] 2xl:grid-cols-[340px_minmax(0,1fr)_320px]">
-                <TaskStudioColumn
-                  tasks={state.tasks}
-                  availability={state.availability}
-                  commitments={state.commitments}
-                  planningDate={state.planningDate}
-                  isBusy={isBusy}
-                  onChangePlanningDate={handleChangeDate}
-                  onCreateTask={handleCreateTask}
-                  onUpdateTask={handleUpdateTask}
-                  onDeleteTask={handleDeleteTask}
-                  onUpdateAvailability={handleUpdateAvailability}
-                  onCreateCommitment={handleCreateCommitment}
-                  onDeleteCommitment={handleDeleteCommitment}
-                  onLoadSampleData={handleLoadSampleData}
-                />
+          <CustomSlotModal
+            modal={quickSlotModal}
+            isBusy={isBusy}
+            onClose={() => setQuickSlotModal(null)}
+            onCreateSlot={handleCreateSlot}
+            onUpdateSlot={handleUpdateSlot}
+          />
 
-                <TimetableCanvas
-                  view={view}
-                  planningDate={state.planningDate}
-                  schedule={state.activeSchedule}
-                  tasks={state.tasks}
-                  availability={state.availability}
-                  selectedSessionId={selectedSessionId}
-                  isBusy={isBusy}
-                  onChangeView={setView}
-                  onSelectDate={handleChangeDate}
-                  onSelectSession={(session) => setSelectedSessionId(session.id)}
-                  onGenerate={handleGenerate}
-                  onToggleComplete={handleToggleComplete}
-                  onSkipSession={handleSkipSession}
-                  onEditSession={(session) => setModal({ mode: 'edit', session })}
-                  onMoveSessionMinutes={handleMoveSessionMinutes}
-                  onRescheduleSession={handleRescheduleSession}
-                  onDeleteSessionOnly={handleDeleteSessionOnly}
-                  onAutoAddUnscheduled={handleAutoAddUnscheduled}
-                  onManualAddUnscheduled={handleManualAddUnscheduled}
-                  onEnableSplitAndRegenerate={handleEnableSplitAndRegenerate}
-                />
-
-                <InsightsColumn
-                  planningDate={state.planningDate}
-                  schedule={state.activeSchedule}
-                  savedSchedules={state.savedSchedules}
-                  completionHistory={state.completionHistory}
-                  selectedSession={selectedSession}
-                  isBusy={isBusy}
-                  onSaveSnapshot={handleSaveSchedule}
-                  onLoadSnapshot={async (id) => {
-                    await runAction(
-                      () => plannerApi.loadSavedSchedule(id),
-                      'Restored saved schedule.'
-                    );
-                  }}
-                  onDeleteSnapshot={async (id) => {
-                    await runAction(
-                      () => plannerApi.deleteSavedSchedule(id),
-                      'Deleted saved snapshot.'
-                    );
-                  }}
-                  onEditSession={(session) => setModal({ mode: 'edit', session })}
-                  onToggleComplete={handleToggleComplete}
-                  onSkipSession={handleSkipSession}
-                />
-              </div>
-            )}
-          </motion.div>
-        </AnimatePresence>
+          <TaskFormModal
+            modal={quickTaskModal}
+            slots={state.slots}
+            defaultDeadline={state.planningDate}
+            isBusy={isBusy}
+            onClose={() => setQuickTaskModal(null)}
+            onSubmitCreate={handleCreateTask}
+            onSubmitEdit={handleUpdateTask}
+          />
+        </div>
       </div>
-
-      <SessionEditorModal
-        modal={modal}
-        defaultDate={state.planningDate}
-        isBusy={isBusy}
-        onClose={() => setModal(null)}
-        onSaveEdit={async (sessionId, patch) => {
-          setIsBusy(true);
-          try {
-            const res = await plannerApi.updateSession(sessionId, patch);
-            setState(res.state);
-            showToast('success', 'Updated scheduled session.');
-          } finally {
-            setIsBusy(false);
-          }
-        }}
-        onAddUnscheduled={async (params) => {
-          setIsBusy(true);
-          try {
-            const res = await plannerApi.rescheduleTask(params);
-            setState(res.state);
-            showToast('success', 'Added task to timetable.');
-          } finally {
-            setIsBusy(false);
-          }
-        }}
-        onAutoReschedule={async (taskId, sessionId) => {
-          setIsBusy(true);
-          try {
-            const res = await plannerApi.rescheduleTask({ taskId, sessionId });
-            setState(res.state);
-            showToast('success', 'Auto-scheduled into next open slot.');
-          } finally {
-            setIsBusy(false);
-          }
-        }}
-        onDeleteSession={handleDeleteSessionOnly}
-      />
-      </div>
-    </div>
     </MotionConfig>
   );
 }

@@ -1,12 +1,10 @@
 import { motion } from 'framer-motion';
 import {
-  BookmarkCheck,
   Calendar,
   ChevronLeft,
   ChevronRight,
-  Loader2,
-  RefreshCw,
-  Sparkles,
+  Clock,
+  Plus,
 } from 'lucide-react';
 import { addDaysIso, formatDateShort, getTodayIsoDate } from '../../shared/time';
 import type { PlanningMode } from '../../shared/types';
@@ -17,24 +15,22 @@ interface HeaderBarProps {
   activePage: AppPage;
   planningDate: string;
   planningMode: PlanningMode;
-  hasGeneratedSessions: boolean;
   isBusy: boolean;
   onChangeDate: (nextDate: string) => void;
   onChangeMode: (mode: PlanningMode) => void;
-  onGenerate: () => void;
-  onSaveSchedule: () => void;
+  onQuickAddSlot: () => void;
+  onQuickAddTask: () => void;
 }
 
 export function HeaderBar({
   activePage,
   planningDate,
   planningMode,
-  hasGeneratedSessions,
   isBusy,
   onChangeDate,
   onChangeMode,
-  onGenerate,
-  onSaveSchedule,
+  onQuickAddSlot,
+  onQuickAddTask,
 }: HeaderBarProps) {
   const stepDays = planningMode === 'weekly' ? 7 : 1;
   const crumb =
@@ -42,9 +38,11 @@ export function HeaderBar({
       ? 'Overview'
       : activePage === 'my-day'
         ? 'My Day'
-        : activePage === 'settings'
-          ? 'Settings / Appearance'
-          : 'Smart Planner';
+        : activePage === 'dream-corner'
+          ? 'Dream Corner'
+          : activePage === 'settings'
+            ? 'Settings / Appearance'
+            : 'Smart Planner';
 
   return (
     <header className="df-header-glass sticky top-0 z-30 border-b">
@@ -129,36 +127,25 @@ export function HeaderBar({
             </button>
           </div>
 
-          {/* Primary Accent CTA */}
+          {/* Quick Manual Actions (never auto-schedules) */}
           <button
             type="button"
             disabled={isBusy}
-            onClick={onGenerate}
+            onClick={onQuickAddSlot}
             className="df-btn-primary group inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {isBusy ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : hasGeneratedSessions ? (
-              <RefreshCw className="h-3.5 w-3.5 transition-transform duration-200 group-hover:rotate-45" />
-            ) : (
-              <Sparkles className="h-3.5 w-3.5 transition-transform duration-200 group-hover:scale-110" />
-            )}
-            <span>{hasGeneratedSessions ? 'Regenerate Plan' : 'Generate Plan'}</span>
+            <Clock className="h-3.5 w-3.5 transition-transform duration-150 group-hover:scale-110" />
+            <span>New Slot</span>
           </button>
 
-          {/* Save Schedule */}
           <button
             type="button"
             disabled={isBusy}
-            onClick={onSaveSchedule}
+            onClick={onQuickAddTask}
             className="df-btn-ghost group inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-55"
           >
-            {isBusy ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-df-accent" />
-            ) : (
-              <BookmarkCheck className="h-3.5 w-3.5 text-df-accent transition-transform duration-150 group-hover:scale-110" />
-            )}
-            <span>Save Schedule</span>
+            <Plus className="h-3.5 w-3.5 text-df-accent transition-transform duration-150 group-hover:rotate-90" />
+            <span>Add Task</span>
           </button>
         </div>
       </div>

@@ -12,8 +12,14 @@ import { DEFAULT_THEME_PREFERENCES, normalizeThemePreferences } from '../shared/
 import { getTodayIsoDate, minutesToTime, timeToMinutes } from '../shared/time';
 import type {
   CompletionHistoryEntry,
+  CreateCustomSlotInput,
+  CreateDreamInput,
   CreateFixedCommitmentInput,
   CreateStudyTaskInput,
+  CustomSlot,
+  Dream,
+  DreamMilestone,
+  DreamStatus,
   FixedCommitment,
   PlannerBootstrapState,
   PlanningMode,
@@ -22,6 +28,7 @@ import type {
   ScheduledSession,
   StudyPeriod,
   StudyTask,
+  TaskStatus,
   ThemePreferences,
   UnscheduledTaskReason,
   Weekday,
@@ -42,8 +49,51 @@ interface TaskRow {
   fixed_date: string | null;
   allow_split: number;
   break_duration_minutes: number | null;
+  slot_id: string | null;
+  status: TaskStatus;
+  completed_at: string | null;
+  sort_order: number;
   created_at: string;
   updated_at: string;
+}
+
+interface CustomSlotRow {
+  id: string;
+  date: string;
+  name: string;
+  start_time: string;
+  end_time: string;
+  category: string;
+  notes: string;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+interface DreamRow {
+  id: string;
+  title: string;
+  description: string;
+  target_date: string | null;
+  category: string;
+  cover_preset: string;
+  cover_image_url: string | null;
+  progress_percentage: number;
+  notes: string;
+  status: DreamStatus;
+  achieved_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+interface DreamMilestoneRow {
+  id: string;
+  dream_id: string;
+  title: string;
+  completed: number;
+  completed_at: string | null;
+  sort_order: number;
+  created_at: string;
 }
 
 interface AvailabilityRow {
@@ -128,9 +178,75 @@ function mapTaskRow(row: TaskRow): StudyTask {
     fixedDate: row.fixed_date,
     allowSplit: Boolean(row.allow_split),
     breakDurationMinutes: row.break_duration_minutes,
+    slotId: row.slot_id ?? null,
+    status: row.status === 'completed' ? 'completed' : 'pending',
+    completedAt: row.completed_at ?? null,
+    sortOrder: Number.isFinite(row.sort_order) ? row.sort_order : 0,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
+}
+
+function mapSlotRow(row: CustomSlotRow): CustomSlot {
+  return {
+    id: row.id,
+    date: row.date,
+    name: row.name,
+    startTime: row.start_time,
+    endTime: row.end_time,
+    category: row.category,
+    notes: row.notes,
+    sortOrder: row.sort_order,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+function mapMilestoneRow(row: DreamMilestoneRow): DreamMilestone {
+  return {
+    id: row.id,
+    dreamId: row.dream_id,
+    title: row.title,
+    completed: Boolean(row.completed),
+    completedAt: row.completed_at ?? null,
+    sortOrder: row.sort_order,
+    createdAt: row.created_at,
+  };
+}
+
+function mapDreamRow(row: DreamRow, milestones: DreamMilestone[]): Dream {
+  return {
+    id: row.id,
+    title: row.title,
+    description: row.description,
+    targetDate: row.target_date,
+    category: row.category,
+    coverPreset: row.cover_preset,
+    coverImageUrl: row.cover_image_url,
+    progressPercentage: Math.max(0, Math.min(100, row.progress_percentage)),
+    notes: row.notes,
+    status: row.status === 'achieved' ? 'achieved' : 'active',
+    achievedAt: row.achieved_at ?? null,
+    milestones,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+function sanitizeCoverImageUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+  if (/^https?:\/\/\S+$/i.test(trimmed)) {
+    return trimmed;
+  }
+  if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
+    if (trimmed.length > 2_200_000) {
+      throw new Error('Cover image is too large. Please upload an image under 1.5 MB.');
+    }
+    return trimmed;
+  }
+  throw new Error('Cover image must be a valid http(s) URL or PNG/JPEG/WebP/GIF image upload.');
 }
 
 function mapAvailabilityRow(row: AvailabilityRow): WeekdayAvailability {
@@ -304,7 +420,65 @@ export class PlannerDatabase {
         key TEXT PRIMARY KEY,
         value_json TEXT NOT NULL
       );
+
+      CREATE TABLE IF NOT EXISTS custom_slots (
+        id TEXT PRIMARY KEY,
+        date TEXT NOT NULL,
+        name TEXT NOT NULL,
+        start_time TEXT NOT NULL,
+        end_time TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT 'General',
+        notes TEXT NOT NULL DEFAULT '',
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS dreams (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        target_date TEXT,
+        category TEXT NOT NULL DEFAULT 'Personal Growth',
+        cover_preset TEXT NOT NULL DEFAULT 'emerald-horizon',
+        cover_image_url TEXT,
+        progress_percentage INTEGER NOT NULL DEFAULT 0 CHECK(progress_percentage BETWEEN 0 AND 100),
+        notes TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','achieved')),
+        achieved_at TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS dream_milestones (
+        id TEXT PRIMARY KEY,
+        dream_id TEXT NOT NULL REFERENCES dreams(id) ON DELETE CASCADE,
+        title TEXT NOT NULL,
+        completed INTEGER NOT NULL DEFAULT 0,
+        completed_at TEXT,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL
+      );
     `);
+
+    // Additive column upgrades on existing tasks table (preserves all records)
+    const taskColumns = new Set(
+      (
+        this.db.prepare('PRAGMA table_info(tasks)').all() as unknown as Array<{ name: string }>
+      ).map((c) => c.name)
+    );
+    if (!taskColumns.has('slot_id')) {
+      this.db.exec('ALTER TABLE tasks ADD COLUMN slot_id TEXT REFERENCES custom_slots(id) ON DELETE SET NULL;');
+    }
+    if (!taskColumns.has('status')) {
+      this.db.exec("ALTER TABLE tasks ADD COLUMN status TEXT NOT NULL DEFAULT 'pending';");
+    }
+    if (!taskColumns.has('completed_at')) {
+      this.db.exec('ALTER TABLE tasks ADD COLUMN completed_at TEXT;');
+    }
+    if (!taskColumns.has('sort_order')) {
+      this.db.exec('ALTER TABLE tasks ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0;');
+    }
   }
 
   private seedDefaults(): void {
@@ -412,6 +586,8 @@ export class PlannerDatabase {
     );
     return {
       tasks: this.listTasks(),
+      slots: this.listSlots(),
+      dreams: this.listDreams(),
       availability: this.listAvailability(),
       commitments: this.listCommitments(),
       activeSchedule: this.getSchedulePlan('active')!,
@@ -451,7 +627,7 @@ export class PlannerDatabase {
 
   listTasks(): StudyTask[] {
     const rows = this.db
-      .prepare('SELECT * FROM tasks ORDER BY created_at ASC')
+      .prepare('SELECT * FROM tasks ORDER BY sort_order ASC, created_at ASC')
       .all() as unknown as TaskRow[];
     return rows.map(mapTaskRow);
   }
@@ -468,23 +644,37 @@ export class PlannerDatabase {
     if (!title) {
       throw new Error('Task title is required.');
     }
-    const estimatedMinutes = Math.round(Number(input.estimatedMinutes));
+    const rawDuration = input.estimatedMinutes !== undefined ? Number(input.estimatedMinutes) : 30;
+    const estimatedMinutes = Math.round(rawDuration);
     if (!Number.isFinite(estimatedMinutes) || estimatedMinutes <= 0) {
       throw new Error('Estimated duration must be greater than 0 minutes.');
     }
     if (input.fixedStartTime) {
       timeToMinutes(input.fixedStartTime);
     }
+    if (input.slotId) {
+      const slotExists = this.getSlotById(input.slotId);
+      if (!slotExists) {
+        throw new Error(`Time slot not found: ${input.slotId}`);
+      }
+    }
 
     const now = new Date().toISOString();
     const id = `task-${randomUUID()}`;
+    const status: TaskStatus = input.status === 'completed' ? 'completed' : 'pending';
+    const maxOrderRow = this.db
+      .prepare('SELECT COALESCE(MAX(sort_order), -1) as max_ord FROM tasks WHERE COALESCE(slot_id, \'\') = ?')
+      .get(input.slotId ?? '') as { max_ord: number };
+    const sortOrder = input.sortOrder ?? maxOrderRow.max_ord + 1;
+
     this.db
       .prepare(`
         INSERT INTO tasks (
           id, title, description, category, estimated_minutes, priority, deadline,
           preferred_time, difficulty, fixed_start_time, fixed_date,
-          allow_split, break_duration_minutes, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          allow_split, break_duration_minutes, slot_id, status, completed_at, sort_order,
+          created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `)
       .run(
         id,
@@ -500,6 +690,10 @@ export class PlannerDatabase {
         input.fixedDate ? input.fixedDate.trim() : null,
         input.allowSplit ? 1 : 0,
         input.breakDurationMinutes ?? null,
+        input.slotId ?? null,
+        status,
+        status === 'completed' ? now : null,
+        sortOrder,
         now,
         now
       );
@@ -535,7 +729,18 @@ export class PlannerDatabase {
       timeToMinutes(fixedStartTime);
     }
 
+    const slotId = patch.slotId !== undefined ? (patch.slotId || null) : existing.slotId;
+    if (slotId && !this.getSlotById(slotId)) {
+      throw new Error(`Time slot not found: ${slotId}`);
+    }
+
     const now = new Date().toISOString();
+    const nextStatus: TaskStatus = patch.status ?? existing.status;
+    const completedAt =
+      nextStatus === 'completed'
+        ? existing.completedAt ?? now
+        : null;
+
     this.db
       .prepare(`
         UPDATE tasks SET
@@ -551,6 +756,10 @@ export class PlannerDatabase {
           fixed_date = ?,
           allow_split = ?,
           break_duration_minutes = ?,
+          slot_id = ?,
+          status = ?,
+          completed_at = ?,
+          sort_order = ?,
           updated_at = ?
         WHERE id = ?
       `)
@@ -567,6 +776,23 @@ export class PlannerDatabase {
         patch.fixedDate !== undefined ? (patch.fixedDate ? patch.fixedDate.trim() : null) : existing.fixedDate,
         patch.allowSplit !== undefined ? (patch.allowSplit ? 1 : 0) : existing.allowSplit ? 1 : 0,
         patch.breakDurationMinutes !== undefined ? patch.breakDurationMinutes : existing.breakDurationMinutes,
+        slotId,
+        nextStatus,
+        completedAt,
+        patch.sortOrder !== undefined ? patch.sortOrder : existing.sortOrder,
+        now,
+        id
+      );
+
+    // Keep linked session title/category/priority aligned if present
+    this.db
+      .prepare(
+        "UPDATE scheduled_sessions SET title = ?, category = ?, priority = ?, updated_at = ? WHERE schedule_id = 'active' AND task_id = ? AND kind = 'study'"
+      )
+      .run(
+        title,
+        patch.category !== undefined ? patch.category.trim() || 'General' : existing.category,
+        patch.priority ?? existing.priority,
         now,
         id
       );
@@ -575,13 +801,34 @@ export class PlannerDatabase {
     return this.getTaskById(id)!;
   }
 
+  moveTaskToSlot(taskId: string, params: { slotId: string | null; sortOrder?: number }): StudyTask {
+    const existing = this.getTaskById(taskId);
+    if (!existing) {
+      throw new Error(`Task not found: ${taskId}`);
+    }
+    const nextSlotId = params.slotId || null;
+    if (nextSlotId && !this.getSlotById(nextSlotId)) {
+      throw new Error(`Time slot not found: ${nextSlotId}`);
+    }
+    const maxOrderRow = this.db
+      .prepare("SELECT COALESCE(MAX(sort_order), -1) as max_ord FROM tasks WHERE COALESCE(slot_id, '') = ?")
+      .get(nextSlotId ?? '') as { max_ord: number };
+    const nextOrder = params.sortOrder ?? maxOrderRow.max_ord + 1;
+    const now = new Date().toISOString();
+    this.db
+      .prepare('UPDATE tasks SET slot_id = ?, sort_order = ?, updated_at = ? WHERE id = ?')
+      .run(nextSlotId, nextOrder, now, taskId);
+    return this.getTaskById(taskId)!;
+  }
+
   deleteTask(id: string): void {
     this.inTransaction(() => {
       const affectedDates = this.db
-        .prepare("SELECT DISTINCT date FROM scheduled_sessions WHERE schedule_id = 'active' AND task_id = ? AND status != 'completed'")
+        .prepare("SELECT DISTINCT date FROM scheduled_sessions WHERE schedule_id = 'active' AND task_id = ?")
         .all(id) as unknown as Array<{ date: string }>;
+      // Remove ALL active timetable session references so zero ghost entries remain
       this.db
-        .prepare("DELETE FROM scheduled_sessions WHERE schedule_id = 'active' AND task_id = ? AND status != 'completed'")
+        .prepare("DELETE FROM scheduled_sessions WHERE schedule_id = 'active' AND task_id = ?")
         .run(id);
       this.db.prepare('DELETE FROM tasks WHERE id = ?').run(id);
       for (const row of affectedDates) {
@@ -606,6 +853,13 @@ export class PlannerDatabase {
         (s) => s.kind === 'study' && s.taskId === task.id
       );
       const now = new Date().toISOString();
+
+      // Always update the canonical task record status & completed_at
+      this.db
+        .prepare('UPDATE tasks SET status = ?, completed_at = ?, updated_at = ? WHERE id = ?')
+        .run(params.completed ? 'completed' : 'pending', params.completed ? now : null, now, task.id);
+
+      const slotDate = task.slotId ? this.getSlotById(task.slotId)?.date ?? params.date : params.date;
 
       if (params.completed) {
         const pendingOrSkipped = taskSessions.filter((s) => s.status !== 'completed');
@@ -638,12 +892,10 @@ export class PlannerDatabase {
             this.pruneOrphanedBreaks(d);
           }
         } else if (taskSessions.length === 0) {
-          // Task was unscheduled — create a completed session record on params.date so
-          // progress tracking, Overview, Smart Planner, and completion_history stay exact
-          // without creating any duplicate task records.
+          // Task was unscheduled in legacy sessions — log completion history and keep stats exact
           const openSlot = findNextOpenSlotForTask({
             task: { ...task, deadline: null },
-            startDate: params.date,
+            startDate: slotDate,
             availability: this.listAvailability(),
             commitments: this.listCommitments(),
             existingSessions: active.sessions,
@@ -655,7 +907,7 @@ export class PlannerDatabase {
             ? timeToMinutes(openSlot.endTime)
             : Math.min(23 * 60 + 59, startMin + task.estimatedMinutes);
           const actualDuration = Math.max(1, endMin - startMin);
-          const sessionId = `sess-${task.id}-${params.date}-${randomUUID().slice(0, 8)}`;
+          const sessionId = `sess-${task.id}-${slotDate}-${randomUUID().slice(0, 8)}`;
 
           this.db
             .prepare(`
@@ -672,7 +924,7 @@ export class PlannerDatabase {
               task.title,
               task.category,
               task.priority,
-              params.date,
+              slotDate,
               minutesToTime(startMin),
               minutesToTime(endMin),
               actualDuration,
@@ -695,33 +947,51 @@ export class PlannerDatabase {
               task.id,
               task.title,
               task.category,
-              params.date,
+              slotDate,
               actualDuration,
               now
             );
         }
       } else {
         const completedSessions = taskSessions.filter((s) => s.status === 'completed');
-        for (const s of completedSessions) {
-          this.db
-            .prepare(
-              "UPDATE scheduled_sessions SET status = 'planned', completed_at = NULL, updated_at = ? WHERE id = ?"
-            )
-            .run(now, s.id);
+        if (completedSessions.length > 0) {
+          for (const s of completedSessions) {
+            this.db
+              .prepare(
+                "UPDATE scheduled_sessions SET status = 'planned', completed_at = NULL, updated_at = ? WHERE id = ?"
+              )
+              .run(now, s.id);
+            this.db
+              .prepare(`
+                INSERT INTO completion_history (
+                  id, session_id, task_id, task_title, category, date, duration_minutes, action, recorded_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, 'reopened', ?)
+              `)
+              .run(
+                `hist-${randomUUID()}`,
+                s.id,
+                task.id,
+                s.title,
+                s.category,
+                s.date,
+                s.durationMinutes,
+                now
+              );
+          }
+        } else if (task.status === 'completed') {
           this.db
             .prepare(`
               INSERT INTO completion_history (
                 id, session_id, task_id, task_title, category, date, duration_minutes, action, recorded_at
-              ) VALUES (?, ?, ?, ?, ?, ?, ?, 'reopened', ?)
+              ) VALUES (?, NULL, ?, ?, ?, ?, ?, 'reopened', ?)
             `)
             .run(
               `hist-${randomUUID()}`,
-              s.id,
               task.id,
-              s.title,
-              s.category,
-              s.date,
-              s.durationMinutes,
+              task.title,
+              task.category,
+              slotDate,
+              task.estimatedMinutes,
               now
             );
         }
@@ -731,6 +1001,412 @@ export class PlannerDatabase {
       this.refreshActiveUnscheduledReasons();
       return this.getSchedulePlan('active')!;
     });
+  }
+
+  // -------------------------------------------------------------------------
+  // Flexible Custom Time Slots (Personal Productivity Timetable)
+  // -------------------------------------------------------------------------
+
+  listSlots(date?: string): CustomSlot[] {
+    const rows = date
+      ? (this.db
+          .prepare('SELECT * FROM custom_slots WHERE date = ? ORDER BY sort_order ASC, start_time ASC')
+          .all(date) as unknown as CustomSlotRow[])
+      : (this.db
+          .prepare('SELECT * FROM custom_slots ORDER BY date ASC, sort_order ASC, start_time ASC')
+          .all() as unknown as CustomSlotRow[]);
+    return rows.map(mapSlotRow);
+  }
+
+  getSlotById(id: string): CustomSlot | null {
+    const row = this.db
+      .prepare('SELECT * FROM custom_slots WHERE id = ?')
+      .get(id) as unknown as CustomSlotRow | undefined;
+    return row ? mapSlotRow(row) : null;
+  }
+
+  private assertSlotHasNoOverlap(
+    date: string,
+    startTime: string,
+    endTime: string,
+    ignoreSlotId?: string
+  ): void {
+    const startMin = timeToMinutes(startTime);
+    const endMin = timeToMinutes(endTime);
+    if (endMin <= startMin) {
+      throw new Error('End time must be after start time.');
+    }
+    const existing = this.listSlots(date).filter((s) => s.id !== ignoreSlotId);
+    for (const slot of existing) {
+      const sStart = timeToMinutes(slot.startTime);
+      const sEnd = timeToMinutes(slot.endTime);
+      if (startMin < sEnd && endMin > sStart) {
+        throw new Error(
+          `Overlaps existing slot "${slot.name}" (${slot.startTime}–${slot.endTime}).`
+        );
+      }
+    }
+  }
+
+  createSlot(input: CreateCustomSlotInput): CustomSlot {
+    const name = input.name.trim();
+    if (!name) {
+      throw new Error('Slot name is required.');
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date)) {
+      throw new Error('A valid date (YYYY-MM-DD) is required.');
+    }
+    const startMin = timeToMinutes(input.startTime);
+    const endMin = timeToMinutes(input.endTime);
+    const startNorm = minutesToTime(startMin);
+    const endNorm = minutesToTime(endMin);
+    this.assertSlotHasNoOverlap(input.date, startNorm, endNorm);
+
+    return this.inTransaction(() => {
+      const id = `slot-${randomUUID()}`;
+      const now = new Date().toISOString();
+      const existingOnDay = this.listSlots(input.date);
+
+      // Insert in chronological sort position while respecting existing relative order
+      let insertIndex = existingOnDay.findIndex((s) => timeToMinutes(s.startTime) > startMin);
+      if (insertIndex === -1) insertIndex = existingOnDay.length;
+
+      this.db
+        .prepare(`
+          INSERT INTO custom_slots (id, date, name, start_time, end_time, category, notes, sort_order, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `)
+        .run(
+          id,
+          input.date,
+          name,
+          startNorm,
+          endNorm,
+          (input.category ?? 'General').trim() || 'General',
+          (input.notes ?? '').trim(),
+          insertIndex,
+          now,
+          now
+        );
+
+      // Normalize sort_order cleanly across the day
+      const reordered = [...existingOnDay];
+      reordered.splice(insertIndex, 0, this.getSlotById(id)!);
+      const upd = this.db.prepare('UPDATE custom_slots SET sort_order = ? WHERE id = ?');
+      reordered.forEach((slot, idx) => upd.run(idx, slot.id));
+
+      return this.getSlotById(id)!;
+    });
+  }
+
+  updateSlot(id: string, patch: Partial<CreateCustomSlotInput>): CustomSlot {
+    const existing = this.getSlotById(id);
+    if (!existing) {
+      throw new Error(`Time slot not found: ${id}`);
+    }
+    const nextName = patch.name !== undefined ? patch.name.trim() : existing.name;
+    if (!nextName) {
+      throw new Error('Slot name cannot be empty.');
+    }
+    const nextDate = patch.date ?? existing.date;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(nextDate)) {
+      throw new Error('A valid date (YYYY-MM-DD) is required.');
+    }
+    const nextStart = minutesToTime(timeToMinutes(patch.startTime ?? existing.startTime));
+    const nextEnd = minutesToTime(timeToMinutes(patch.endTime ?? existing.endTime));
+    this.assertSlotHasNoOverlap(nextDate, nextStart, nextEnd, id);
+
+    const now = new Date().toISOString();
+    this.db
+      .prepare(`
+        UPDATE custom_slots SET
+          date = ?, name = ?, start_time = ?, end_time = ?, category = ?, notes = ?, updated_at = ?
+        WHERE id = ?
+      `)
+      .run(
+        nextDate,
+        nextName,
+        nextStart,
+        nextEnd,
+        patch.category !== undefined ? patch.category.trim() || 'General' : existing.category,
+        patch.notes !== undefined ? patch.notes.trim() : existing.notes,
+        now,
+        id
+      );
+
+    return this.getSlotById(id)!;
+  }
+
+  moveSlot(id: string, direction: 'up' | 'down'): void {
+    this.inTransaction(() => {
+      const target = this.getSlotById(id);
+      if (!target) {
+        throw new Error(`Time slot not found: ${id}`);
+      }
+      const daySlots = this.listSlots(target.date);
+      const idx = daySlots.findIndex((s) => s.id === id);
+      const swapIdx = direction === 'up' ? idx - 1 : idx + 1;
+      if (idx === -1 || swapIdx < 0 || swapIdx >= daySlots.length) {
+        return;
+      }
+      const copy = [...daySlots];
+      [copy[idx], copy[swapIdx]] = [copy[swapIdx], copy[idx]];
+      const now = new Date().toISOString();
+      const upd = this.db.prepare('UPDATE custom_slots SET sort_order = ?, updated_at = ? WHERE id = ?');
+      copy.forEach((slot, i) => upd.run(i, now, slot.id));
+    });
+  }
+
+  deleteSlot(id: string, taskAction: 'unassign' | 'delete' = 'unassign'): void {
+    this.inTransaction(() => {
+      const existing = this.getSlotById(id);
+      if (!existing) {
+        throw new Error(`Time slot not found: ${id}`);
+      }
+      if (taskAction === 'delete') {
+        const assigned = this.db
+          .prepare('SELECT id FROM tasks WHERE slot_id = ?')
+          .all(id) as unknown as Array<{ id: string }>;
+        for (const t of assigned) {
+          this.db
+            .prepare("DELETE FROM scheduled_sessions WHERE schedule_id = 'active' AND task_id = ?")
+            .run(t.id);
+          this.db.prepare('DELETE FROM tasks WHERE id = ?').run(t.id);
+        }
+      } else {
+        this.db.prepare('UPDATE tasks SET slot_id = NULL WHERE slot_id = ?').run(id);
+      }
+      this.db.prepare('DELETE FROM custom_slots WHERE id = ?').run(id);
+      this.refreshActiveUnscheduledReasons();
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // Dream Corner (Personal Vision & Achievement Space)
+  // -------------------------------------------------------------------------
+
+  listDreams(): Dream[] {
+    const dreamRows = this.db
+      .prepare('SELECT * FROM dreams ORDER BY CASE status WHEN \'active\' THEN 0 ELSE 1 END, created_at DESC')
+      .all() as unknown as DreamRow[];
+    const milestoneRows = this.db
+      .prepare('SELECT * FROM dream_milestones ORDER BY sort_order ASC, created_at ASC')
+      .all() as unknown as DreamMilestoneRow[];
+
+    const byDream = new Map<string, DreamMilestone[]>();
+    for (const row of milestoneRows) {
+      const mapped = mapMilestoneRow(row);
+      const list = byDream.get(row.dream_id) ?? [];
+      list.push(mapped);
+      byDream.set(row.dream_id, list);
+    }
+
+    return dreamRows.map((d) => mapDreamRow(d, byDream.get(d.id) ?? []));
+  }
+
+  getDreamById(id: string): Dream | null {
+    const row = this.db
+      .prepare('SELECT * FROM dreams WHERE id = ?')
+      .get(id) as unknown as DreamRow | undefined;
+    if (!row) return null;
+    const milestones = (
+      this.db
+        .prepare('SELECT * FROM dream_milestones WHERE dream_id = ? ORDER BY sort_order ASC, created_at ASC')
+        .all(id) as unknown as DreamMilestoneRow[]
+    ).map(mapMilestoneRow);
+    return mapDreamRow(row, milestones);
+  }
+
+  private recomputeDreamProgress(dreamId: string): void {
+    const dream = this.getDreamById(dreamId);
+    if (!dream) return;
+    if (dream.milestones.length === 0) return;
+    const completedCount = dream.milestones.filter((m) => m.completed).length;
+    const pct = Math.round((completedCount / dream.milestones.length) * 100);
+    const now = new Date().toISOString();
+    this.db
+      .prepare('UPDATE dreams SET progress_percentage = ?, updated_at = ? WHERE id = ?')
+      .run(pct, now, dreamId);
+  }
+
+  createDream(input: CreateDreamInput): Dream {
+    const title = input.title.trim();
+    if (!title) {
+      throw new Error('Dream title is required.');
+    }
+    const coverImageUrl = sanitizeCoverImageUrl(input.coverImageUrl);
+    const progress = Math.max(0, Math.min(100, Math.round(Number(input.progressPercentage ?? 0))));
+    const status: DreamStatus = input.status === 'achieved' ? 'achieved' : 'active';
+    const id = `dream-${randomUUID()}`;
+    const now = new Date().toISOString();
+
+    this.db
+      .prepare(`
+        INSERT INTO dreams (
+          id, title, description, target_date, category, cover_preset, cover_image_url,
+          progress_percentage, notes, status, achieved_at, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `)
+      .run(
+        id,
+        title,
+        (input.description ?? '').trim(),
+        input.targetDate ? input.targetDate.trim() : null,
+        (input.category ?? 'Personal Growth').trim() || 'Personal Growth',
+        (input.coverPreset ?? 'emerald-horizon').trim() || 'emerald-horizon',
+        coverImageUrl,
+        status === 'achieved' ? 100 : progress,
+        (input.notes ?? '').trim(),
+        status,
+        status === 'achieved' ? now : null,
+        now,
+        now
+      );
+
+    return this.getDreamById(id)!;
+  }
+
+  updateDream(id: string, patch: Partial<CreateDreamInput>): Dream {
+    const existing = this.getDreamById(id);
+    if (!existing) {
+      throw new Error(`Dream not found: ${id}`);
+    }
+    const title = patch.title !== undefined ? patch.title.trim() : existing.title;
+    if (!title) {
+      throw new Error('Dream title cannot be empty.');
+    }
+    const coverImageUrl =
+      patch.coverImageUrl !== undefined
+        ? sanitizeCoverImageUrl(patch.coverImageUrl)
+        : existing.coverImageUrl;
+
+    const status: DreamStatus = patch.status ?? existing.status;
+    const progress =
+      status === 'achieved'
+        ? 100
+        : patch.progressPercentage !== undefined
+          ? Math.max(0, Math.min(100, Math.round(Number(patch.progressPercentage))))
+          : existing.progressPercentage;
+
+    const now = new Date().toISOString();
+    const achievedAt =
+      status === 'achieved' ? (existing.achievedAt ?? now) : null;
+
+    this.db
+      .prepare(`
+        UPDATE dreams SET
+          title = ?, description = ?, target_date = ?, category = ?,
+          cover_preset = ?, cover_image_url = ?, progress_percentage = ?,
+          notes = ?, status = ?, achieved_at = ?, updated_at = ?
+        WHERE id = ?
+      `)
+      .run(
+        title,
+        patch.description !== undefined ? patch.description.trim() : existing.description,
+        patch.targetDate !== undefined ? (patch.targetDate ? patch.targetDate.trim() : null) : existing.targetDate,
+        patch.category !== undefined ? patch.category.trim() || 'Personal Growth' : existing.category,
+        patch.coverPreset ?? existing.coverPreset,
+        coverImageUrl,
+        progress,
+        patch.notes !== undefined ? patch.notes.trim() : existing.notes,
+        status,
+        achievedAt,
+        now,
+        id
+      );
+
+    return this.getDreamById(id)!;
+  }
+
+  setDreamAchieved(id: string, achieved: boolean): Dream {
+    const existing = this.getDreamById(id);
+    if (!existing) {
+      throw new Error(`Dream not found: ${id}`);
+    }
+    const now = new Date().toISOString();
+    let progress = achieved ? 100 : existing.progressPercentage;
+    if (!achieved) {
+      progress =
+        existing.milestones.length > 0
+          ? Math.round(
+              (existing.milestones.filter((m) => m.completed).length /
+                existing.milestones.length) *
+                100
+            )
+          : Math.min(existing.progressPercentage, 95);
+    }
+
+    this.db
+      .prepare('UPDATE dreams SET status = ?, achieved_at = ?, progress_percentage = ?, updated_at = ? WHERE id = ?')
+      .run(achieved ? 'achieved' : 'active', achieved ? now : null, progress, now, id);
+
+    return this.getDreamById(id)!;
+  }
+
+  deleteDream(id: string): void {
+    this.db.prepare('DELETE FROM dreams WHERE id = ?').run(id);
+  }
+
+  createMilestone(dreamId: string, titleInput: string): DreamMilestone {
+    const dream = this.getDreamById(dreamId);
+    if (!dream) {
+      throw new Error(`Dream not found: ${dreamId}`);
+    }
+    const title = titleInput.trim();
+    if (!title) {
+      throw new Error('Milestone title is required.');
+    }
+    const id = `ms-${randomUUID()}`;
+    const now = new Date().toISOString();
+    const maxOrder = dream.milestones.reduce((max, m) => Math.max(max, m.sortOrder), -1);
+
+    this.db
+      .prepare(`
+        INSERT INTO dream_milestones (id, dream_id, title, completed, completed_at, sort_order, created_at)
+        VALUES (?, ?, ?, 0, NULL, ?, ?)
+      `)
+      .run(id, dreamId, title, maxOrder + 1, now);
+
+    this.recomputeDreamProgress(dreamId);
+    const row = this.db
+      .prepare('SELECT * FROM dream_milestones WHERE id = ?')
+      .get(id) as unknown as DreamMilestoneRow;
+    return mapMilestoneRow(row);
+  }
+
+  updateMilestone(id: string, patch: { title?: string; completed?: boolean }): DreamMilestone {
+    const row = this.db
+      .prepare('SELECT * FROM dream_milestones WHERE id = ?')
+      .get(id) as unknown as DreamMilestoneRow | undefined;
+    if (!row) {
+      throw new Error(`Milestone not found: ${id}`);
+    }
+    const nextTitle = patch.title !== undefined ? patch.title.trim() : row.title;
+    if (!nextTitle) {
+      throw new Error('Milestone title cannot be empty.');
+    }
+    const nextCompleted = patch.completed !== undefined ? patch.completed : Boolean(row.completed);
+    const now = new Date().toISOString();
+    const nextCompletedAt = nextCompleted ? (row.completed_at ?? now) : null;
+
+    this.db
+      .prepare('UPDATE dream_milestones SET title = ?, completed = ?, completed_at = ? WHERE id = ?')
+      .run(nextTitle, nextCompleted ? 1 : 0, nextCompletedAt, id);
+
+    this.recomputeDreamProgress(row.dream_id);
+    const updated = this.db
+      .prepare('SELECT * FROM dream_milestones WHERE id = ?')
+      .get(id) as unknown as DreamMilestoneRow;
+    return mapMilestoneRow(updated);
+  }
+
+  deleteMilestone(id: string): void {
+    const row = this.db
+      .prepare('SELECT * FROM dream_milestones WHERE id = ?')
+      .get(id) as unknown as DreamMilestoneRow | undefined;
+    if (!row) return;
+    this.db.prepare('DELETE FROM dream_milestones WHERE id = ?').run(id);
+    this.recomputeDreamProgress(row.dream_id);
   }
 
   listAvailability(): WeekdayAvailability[] {

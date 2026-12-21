@@ -18,6 +18,7 @@ export function getTaskDerivedStatus(
 
   let status: DerivedTaskStatus = 'pending';
   if (
+    task.status === 'completed' ||
     (taskSessions.length > 0 && taskSessions.every((s) => s.status === 'completed')) ||
     completedMinutes >= task.estimatedMinutes
   ) {

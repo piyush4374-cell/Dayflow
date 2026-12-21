@@ -312,4 +312,100 @@ describe('DAYFLOW SQLite Persistence & API Integration', () => {
       db2?.close();
     }
   });
+
+  it('persists custom time slots, arbitrary windows, task moves, permanent deletes without ghosts, and Dream Corner milestones across restarts', async () => {
+    const dbPath = createTempDbPath();
+    let db1: PlannerDatabase | null = new PlannerDatabase(dbPath);
+    let db2: PlannerDatabase | null = null;
+
+    try {
+      const slotA = db1.createSlot({
+        date: '2026-12-21',
+        name: 'Morning Deep Focus',
+        startTime: '07:00',
+        endTime: '08:15',
+        category: 'Algorithms',
+      });
+      const slotB = db1.createSlot({
+        date: '2026-12-21',
+        name: 'Midday Sprint',
+        startTime: '12:15',
+        endTime: '12:50',
+        category: 'General',
+      });
+
+      // Overlap validation rejects conflicting slots clearly
+      expect(() =>
+        db1!.createSlot({
+          date: '2026-12-21',
+          name: 'Conflicting Block',
+          startTime: '08:00',
+          endTime: '09:00',
+        })
+      ).toThrow(/Overlaps existing slot/);
+
+      const task = db1.createTask({
+        title: 'Write system spec',
+        slotId: slotA.id,
+        priority: 'High',
+      });
+      expect(task.status).toBe('pending');
+      expect(task.slotId).toBe(slotA.id);
+
+      // Reorder slots and move task between slots
+      db1.moveSlot(slotB.id, 'up');
+      expect(db1.listSlots('2026-12-21')[0].id).toBe(slotB.id);
+
+      db1.moveTaskToSlot(task.id, { slotId: slotB.id });
+      db1.setTaskCompletion(task.id, { date: '2026-12-21', completed: true });
+
+      // Dream Corner CRUD + milestone auto-progress
+      const dream = db1.createDream({
+        title: 'Launch Dayflow v2',
+        category: 'Creative Projects',
+        targetDate: '2027-03-01',
+      });
+      const m1 = db1.createMilestone(dream.id, 'Design flexible timetable');
+      db1.createMilestone(dream.id, 'Ship to early users');
+      db1.updateMilestone(m1.id, { completed: true });
+      expect(db1.getDreamById(dream.id)?.progressPercentage).toBe(50);
+
+      // Reject unsafe image URLs
+      expect(() =>
+        db1!.createDream({ title: 'Bad URL', coverImageUrl: 'javascript:alert(1)' })
+      ).toThrow(/valid http/i);
+
+      // Delete slotB while keeping task unassigned (no lost task)
+      db1.deleteSlot(slotB.id, 'unassign');
+      expect(db1.getTaskById(task.id)?.slotId).toBeNull();
+
+      // Reopen DB from disk to prove full persistence
+      db1.close();
+      db1 = null;
+      db2 = new PlannerDatabase(dbPath);
+      const state = db2.getBootstrapState();
+      expect(state.slots.map((s) => s.id)).toEqual([slotA.id]);
+      expect(state.tasks).toHaveLength(1);
+      expect(state.tasks[0].status).toBe('completed');
+      expect(state.dreams).toHaveLength(1);
+      expect(state.dreams[0].progressPercentage).toBe(50);
+      expect(state.dreams[0].milestones.filter((m) => m.completed)).toHaveLength(1);
+
+      // Mark dream achieved and verify 100%
+      const achieved = db2.setDreamAchieved(dream.id, true);
+      expect(achieved.status).toBe('achieved');
+      expect(achieved.progressPercentage).toBe(100);
+      expect(achieved.achievedAt).toBeTruthy();
+
+      // Delete task permanently leaves zero ghost entries in active sessions
+      db2.deleteTask(task.id);
+      const afterDelete = db2.getBootstrapState();
+      expect(afterDelete.tasks).toHaveLength(0);
+      expect(afterDelete.activeSchedule.sessions.filter((s) => s.taskId === task.id)).toHaveLength(0);
+      expect(afterDelete.completionHistory.length).toBeGreaterThanOrEqual(1);
+    } finally {
+      db1?.close();
+      db2?.close();
+    }
+  });
 });

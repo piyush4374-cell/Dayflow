@@ -14,6 +14,30 @@ export type SessionStatus = 'planned' | 'completed' | 'skipped';
 
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
+export type TaskStatus = 'pending' | 'completed';
+
+export interface CustomSlot {
+  id: string;
+  date: string;
+  name: string;
+  startTime: string;
+  endTime: string;
+  category: string;
+  notes: string;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateCustomSlotInput {
+  date: string;
+  name: string;
+  startTime: string;
+  endTime: string;
+  category?: string;
+  notes?: string;
+}
+
 export interface StudyTask {
   id: string;
   title: string;
@@ -28,6 +52,10 @@ export interface StudyTask {
   fixedDate: string | null;
   allowSplit: boolean;
   breakDurationMinutes: number | null;
+  slotId: string | null;
+  status: TaskStatus;
+  completedAt: string | null;
+  sortOrder: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -36,7 +64,7 @@ export interface CreateStudyTaskInput {
   title: string;
   description?: string;
   category?: string;
-  estimatedMinutes: number;
+  estimatedMinutes?: number;
   priority?: Priority;
   deadline?: string | null;
   preferredTime?: PreferredTime;
@@ -45,6 +73,50 @@ export interface CreateStudyTaskInput {
   fixedDate?: string | null;
   allowSplit?: boolean;
   breakDurationMinutes?: number | null;
+  slotId?: string | null;
+  status?: TaskStatus;
+  sortOrder?: number;
+}
+
+export type DreamStatus = 'active' | 'achieved';
+
+export interface DreamMilestone {
+  id: string;
+  dreamId: string;
+  title: string;
+  completed: boolean;
+  completedAt: string | null;
+  sortOrder: number;
+  createdAt: string;
+}
+
+export interface Dream {
+  id: string;
+  title: string;
+  description: string;
+  targetDate: string | null;
+  category: string;
+  coverPreset: string;
+  coverImageUrl: string | null;
+  progressPercentage: number;
+  notes: string;
+  status: DreamStatus;
+  achievedAt: string | null;
+  milestones: DreamMilestone[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateDreamInput {
+  title: string;
+  description?: string;
+  targetDate?: string | null;
+  category?: string;
+  coverPreset?: string;
+  coverImageUrl?: string | null;
+  progressPercentage?: number;
+  notes?: string;
+  status?: DreamStatus;
 }
 
 export interface WeekdayAvailability {
@@ -177,6 +249,8 @@ export interface ThemePreferences {
 
 export interface PlannerBootstrapState {
   tasks: StudyTask[];
+  slots: CustomSlot[];
+  dreams: Dream[];
   availability: WeekdayAvailability[];
   commitments: FixedCommitment[];
   activeSchedule: SchedulePlan;

@@ -1,4 +1,6 @@
 import type {
+  CreateCustomSlotInput,
+  CreateDreamInput,
   CreateFixedCommitmentInput,
   CreateStudyTaskInput,
   PlannerBootstrapState,
@@ -60,6 +62,109 @@ export const plannerApi = {
 
   deleteTask(id: string): Promise<{ state: PlannerBootstrapState }> {
     return requestJson(`/api/tasks/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+  },
+
+  moveTask(
+    id: string,
+    params: { slotId: string | null; sortOrder?: number }
+  ): Promise<{ state: PlannerBootstrapState }> {
+    return requestJson(`/api/tasks/${encodeURIComponent(id)}/move`, {
+      method: 'POST',
+      body: JSON.stringify(params),
+    });
+  },
+
+  createSlot(input: CreateCustomSlotInput): Promise<{ state: PlannerBootstrapState }> {
+    return requestJson('/api/slots', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  },
+
+  updateSlot(
+    id: string,
+    patch: Partial<CreateCustomSlotInput>
+  ): Promise<{ state: PlannerBootstrapState }> {
+    return requestJson(`/api/slots/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    });
+  },
+
+  moveSlot(
+    id: string,
+    direction: 'up' | 'down'
+  ): Promise<{ state: PlannerBootstrapState }> {
+    return requestJson(`/api/slots/${encodeURIComponent(id)}/move`, {
+      method: 'POST',
+      body: JSON.stringify({ direction }),
+    });
+  },
+
+  deleteSlot(
+    id: string,
+    taskAction: 'unassign' | 'delete' = 'unassign'
+  ): Promise<{ state: PlannerBootstrapState }> {
+    return requestJson(
+      `/api/slots/${encodeURIComponent(id)}?taskAction=${encodeURIComponent(taskAction)}`,
+      { method: 'DELETE' }
+    );
+  },
+
+  createDream(input: CreateDreamInput): Promise<{ state: PlannerBootstrapState }> {
+    return requestJson('/api/dreams', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  },
+
+  updateDream(
+    id: string,
+    patch: Partial<CreateDreamInput>
+  ): Promise<{ state: PlannerBootstrapState }> {
+    return requestJson(`/api/dreams/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    });
+  },
+
+  setDreamAchieved(id: string, achieved: boolean): Promise<{ state: PlannerBootstrapState }> {
+    return requestJson(`/api/dreams/${encodeURIComponent(id)}/achieve`, {
+      method: 'POST',
+      body: JSON.stringify({ achieved }),
+    });
+  },
+
+  deleteDream(id: string): Promise<{ state: PlannerBootstrapState }> {
+    return requestJson(`/api/dreams/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+  },
+
+  createMilestone(
+    dreamId: string,
+    title: string
+  ): Promise<{ state: PlannerBootstrapState }> {
+    return requestJson(`/api/dreams/${encodeURIComponent(dreamId)}/milestones`, {
+      method: 'POST',
+      body: JSON.stringify({ title }),
+    });
+  },
+
+  updateMilestone(
+    id: string,
+    patch: { title?: string; completed?: boolean }
+  ): Promise<{ state: PlannerBootstrapState }> {
+    return requestJson(`/api/milestones/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    });
+  },
+
+  deleteMilestone(id: string): Promise<{ state: PlannerBootstrapState }> {
+    return requestJson(`/api/milestones/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     });
   },

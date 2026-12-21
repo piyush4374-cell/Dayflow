@@ -615,7 +615,7 @@ export function SettingsPage({
             </h3>
           </div>
           <span className="text-[11px] text-df-muted">
-            Synced across Overview, My Day, Focus Timer, Smart Planner &amp; Settings
+            Synced across Overview, My Day, Smart Planner, Dream Corner, Focus Timer &amp; Settings
           </span>
         </div>
 

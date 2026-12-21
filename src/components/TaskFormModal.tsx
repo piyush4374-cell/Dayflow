@@ -1,11 +1,10 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { Loader2, Plus, Scissors, X } from 'lucide-react';
+import { Loader2, Plus, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { formatDuration } from '../../shared/time';
+import { formatDateShort, formatTimeDisplay } from '../../shared/time';
 import type {
   CreateStudyTaskInput,
-  Difficulty,
-  PreferredTime,
+  CustomSlot,
   Priority,
   StudyTask,
 } from '../../shared/types';
@@ -14,12 +13,13 @@ import { STUDY_CATEGORIES } from '../lib/theme';
 import { useModalA11y } from '../lib/useModalA11y';
 
 export type TaskModalState =
-  | { mode: 'create' }
+  | { mode: 'create'; defaultSlotId?: string | null }
   | { mode: 'edit'; task: StudyTask }
   | null;
 
 interface TaskFormModalProps {
   modal: TaskModalState;
+  slots: CustomSlot[];
   defaultDeadline: string;
   isBusy: boolean;
   onClose: () => void;
@@ -27,13 +27,11 @@ interface TaskFormModalProps {
   onSubmitEdit: (id: string, patch: Partial<CreateStudyTaskInput>) => Promise<void>;
 }
 
-const DURATION_PRESETS = [30, 45, 60, 90, 120];
 const PRIORITIES: Priority[] = ['Low', 'Medium', 'High', 'Urgent'];
-const PREFERRED_TIMES: PreferredTime[] = ['Morning', 'Afternoon', 'Evening', 'Any time'];
-const DIFFICULTIES: Difficulty[] = ['Easy', 'Medium', 'Hard'];
 
 export function TaskFormModal({
   modal,
+  slots,
   defaultDeadline,
   isBusy,
   onClose,
@@ -44,12 +42,10 @@ export function TaskFormModal({
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('Algorithms');
   const [customCategory, setCustomCategory] = useState('');
-  const [estimatedMinutes, setEstimatedMinutes] = useState(60);
   const [priority, setPriority] = useState<Priority>('High');
-  const [deadline, setDeadline] = useState(defaultDeadline);
-  const [preferredTime, setPreferredTime] = useState<PreferredTime>('Morning');
-  const [difficulty, setDifficulty] = useState<Difficulty>('Medium');
-  const [allowSplit, setAllowSplit] = useState(true);
+  const [deadline, setDeadline] = useState('');
+  const [slotId, setSlotId] = useState<string>('');
+  const [estimatedMinutes, setEstimatedMinutes] = useState(30);
   const [error, setError] = useState<string | null>(null);
   const dialogRef = useModalA11y(Boolean(modal), onClose);
 
@@ -67,23 +63,19 @@ export function TaskFormModal({
         setCategory('__custom__');
         setCustomCategory(t.category);
       }
-      setEstimatedMinutes(t.estimatedMinutes);
       setPriority(t.priority);
       setDeadline(t.deadline ?? '');
-      setPreferredTime(t.preferredTime);
-      setDifficulty(t.difficulty);
-      setAllowSplit(t.allowSplit);
+      setSlotId(t.slotId ?? '');
+      setEstimatedMinutes(t.estimatedMinutes || 30);
     } else {
       setTitle('');
       setDescription('');
-      setCategory('Algorithms');
+      setCategory('General');
       setCustomCategory('');
-      setEstimatedMinutes(60);
-      setPriority('High');
+      setPriority('Medium');
       setDeadline(defaultDeadline);
-      setPreferredTime('Any time');
-      setDifficulty('Medium');
-      setAllowSplit(true);
+      setSlotId(modal.defaultSlotId ?? '');
+      setEstimatedMinutes(30);
     }
   }, [modal, defaultDeadline]);
 
@@ -97,12 +89,10 @@ export function TaskFormModal({
       title: title.trim(),
       description: description.trim(),
       category: resolvedCategory,
-      estimatedMinutes: Number(estimatedMinutes),
+      estimatedMinutes: Math.max(5, Math.round(Number(estimatedMinutes) || 30)),
       priority,
       deadline: deadline ? deadline : null,
-      preferredTime,
-      difficulty,
-      allowSplit,
+      slotId: slotId ? slotId : null,
     };
 
     try {
@@ -117,6 +107,14 @@ export function TaskFormModal({
     }
   };
 
+  // Group slots neatly by date for the dropdown
+  const slotsByDate = slots.reduce<Record<string, CustomSlot[]>>((acc, slot) => {
+    if (!acc[slot.date]) acc[slot.date] = [];
+    acc[slot.date].push(slot);
+    return acc;
+  }, {});
+  const sortedDates = Object.keys(slotsByDate).sort();
+
   return (
     <AnimatePresence>
       {modal && (
@@ -126,7 +124,7 @@ export function TaskFormModal({
           animate="animate"
           exit="exit"
           onMouseDown={(e) => {
-            if (e.target === e.currentTarget) onClose();
+            if (e.target === e.currentTarget && !isBusy) onClose();
           }}
           className="df-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
         >
@@ -144,12 +142,11 @@ export function TaskFormModal({
           >
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
-                <h3 id="task-modal-title" className="font-display text-base font-semibold text-df-ink">
+                <h3 id="task-modal-title" className="font-display text-base font-bold text-df-ink">
                   {modal.mode === 'edit' ? 'Edit Task' : 'Add New Task'}
                 </h3>
                 <p className="text-xs text-df-muted">
-                  Saved directly to the shared DAYFLOW task database used by Overview &amp; Smart
-                  Planner
+                  Assign to any custom time slot or leave unassigned until you&apos;re ready.
                 </p>
               </div>
               <button
@@ -163,7 +160,7 @@ export function TaskFormModal({
             </div>
 
             {error && (
-              <div className="mb-3 rounded-xl border df-danger-box px-3 py-2 text-xs text-[var(--df-danger-text)]">
+              <div className="df-danger-box mb-3 rounded-xl px-3 py-2 text-xs">
                 {error}
               </div>
             )}
@@ -182,9 +179,35 @@ export function TaskFormModal({
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g., Operating Systems Chapter 4 Summary"
-                  className="w-full rounded-xl border border-df-line bg-df-inset px-3 py-2 text-sm text-df-ink focus:border-df-accent focus:bg-df-elevated focus:outline-none"
+                  placeholder="e.g., Draft architecture notes or Finish problem set"
+                  className="df-input w-full rounded-xl px-3 py-2 text-sm"
                 />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="task-slot-select"
+                  className="mb-1 block text-xs font-medium text-df-muted"
+                >
+                  Assigned Time Slot
+                </label>
+                <select
+                  id="task-slot-select"
+                  value={slotId}
+                  onChange={(e) => setSlotId(e.target.value)}
+                  className="df-input w-full rounded-xl px-2.5 py-2 text-xs font-medium"
+                >
+                  <option value="">Unassigned (keep in backlog)</option>
+                  {sortedDates.map((d) => (
+                    <optgroup key={d} label={formatDateShort(d)}>
+                      {slotsByDate[d].map((slot) => (
+                        <option key={slot.id} value={slot.id}>
+                          {slot.name} ({formatTimeDisplay(slot.startTime)} – {formatTimeDisplay(slot.endTime)})
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
               </div>
 
               <div className="grid grid-cols-2 items-end gap-2.5">
@@ -199,66 +222,17 @@ export function TaskFormModal({
                     id="myday-task-category"
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    className="w-full rounded-xl border border-df-line bg-df-inset px-2.5 py-2 text-xs font-medium text-df-ink focus:border-df-accent focus:bg-df-elevated focus:outline-none"
+                    className="df-input w-full rounded-xl px-2.5 py-2 text-xs font-medium"
                   >
                     {STUDY_CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
                         {cat}
                       </option>
                     ))}
-                    <option value="__custom__">Custom category...</option>
+                    <option value="__custom__">Custom category…</option>
                   </select>
                 </div>
 
-                <div>
-                  <label
-                    htmlFor="myday-task-duration"
-                    className="mb-1 block text-xs font-medium text-df-muted"
-                  >
-                    Duration (min)
-                  </label>
-                  <input
-                    id="myday-task-duration"
-                    type="number"
-                    min={10}
-                    max={720}
-                    step={5}
-                    required
-                    value={estimatedMinutes}
-                    onChange={(e) => setEstimatedMinutes(Number(e.target.value))}
-                    className="w-full rounded-xl border border-df-line bg-df-inset px-2.5 py-2 text-xs font-medium text-df-ink tabular-nums focus:border-df-accent focus:bg-df-elevated focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              {category === '__custom__' && (
-                <input
-                  type="text"
-                  value={customCategory}
-                  onChange={(e) => setCustomCategory(e.target.value)}
-                  placeholder="Enter custom category name"
-                  className="w-full rounded-xl border border-df-line bg-df-inset px-3 py-2 text-xs text-df-ink focus:border-df-accent focus:bg-df-elevated focus:outline-none"
-                />
-              )}
-
-              <div className="flex flex-wrap gap-1.5">
-                {DURATION_PRESETS.map((mins) => (
-                  <button
-                    key={mins}
-                    type="button"
-                    onClick={() => setEstimatedMinutes(mins)}
-                    className={`rounded-lg border px-2 py-1 text-[11px] font-medium tabular-nums transition ${
-                      estimatedMinutes === mins
-                        ? 'border-df-accent/40 bg-df-accent/12 text-df-accent-text'
-                        : 'border-df-line bg-df-inset text-df-muted hover:border-df-line-soft'
-                    }`}
-                  >
-                    {formatDuration(mins)}
-                  </button>
-                ))}
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <label
                     htmlFor="myday-task-priority"
@@ -270,7 +244,7 @@ export function TaskFormModal({
                     id="myday-task-priority"
                     value={priority}
                     onChange={(e) => setPriority(e.target.value as Priority)}
-                    className="w-full rounded-xl border border-df-line bg-df-inset px-2.5 py-2 text-xs font-medium text-df-ink focus:border-df-accent focus:bg-df-elevated focus:outline-none"
+                    className="df-input w-full rounded-xl px-2.5 py-2 text-xs font-medium"
                   >
                     {PRIORITIES.map((p) => (
                       <option key={p} value={p}>
@@ -279,63 +253,51 @@ export function TaskFormModal({
                     ))}
                   </select>
                 </div>
+              </div>
+
+              {category === '__custom__' && (
+                <input
+                  type="text"
+                  value={customCategory}
+                  onChange={(e) => setCustomCategory(e.target.value)}
+                  placeholder="Enter custom category name"
+                  className="df-input w-full rounded-xl px-3 py-2 text-xs"
+                />
+              )}
+
+              <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <label
                     htmlFor="myday-task-deadline"
                     className="mb-1 block text-xs font-medium text-df-muted"
                   >
-                    Deadline
+                    Deadline (optional)
                   </label>
                   <input
                     id="myday-task-deadline"
                     type="date"
                     value={deadline}
                     onChange={(e) => setDeadline(e.target.value)}
-                    className="w-full rounded-xl border border-df-line bg-df-inset px-2.5 py-2 text-xs text-df-ink focus:border-df-accent focus:bg-df-elevated focus:outline-none"
+                    className="df-input w-full rounded-xl px-2.5 py-2 text-xs tabular-nums"
                   />
                 </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <label
-                    htmlFor="myday-task-preferred"
+                    htmlFor="myday-task-duration"
                     className="mb-1 block text-xs font-medium text-df-muted"
                   >
-                    Preferred Time
+                    Duration (min, optional)
                   </label>
-                  <select
-                    id="myday-task-preferred"
-                    value={preferredTime}
-                    onChange={(e) => setPreferredTime(e.target.value as PreferredTime)}
-                    className="w-full rounded-xl border border-df-line bg-df-inset px-2.5 py-2 text-xs font-medium text-df-ink focus:border-df-accent focus:bg-df-elevated focus:outline-none"
-                  >
-                    {PREFERRED_TIMES.map((pt) => (
-                      <option key={pt} value={pt}>
-                        {pt}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label
-                    htmlFor="myday-task-difficulty"
-                    className="mb-1 block text-xs font-medium text-df-muted"
-                  >
-                    Difficulty
-                  </label>
-                  <select
-                    id="myday-task-difficulty"
-                    value={difficulty}
-                    onChange={(e) => setDifficulty(e.target.value as Difficulty)}
-                    className="w-full rounded-xl border border-df-line bg-df-inset px-2.5 py-2 text-xs font-medium text-df-ink focus:border-df-accent focus:bg-df-elevated focus:outline-none"
-                  >
-                    {DIFFICULTIES.map((d) => (
-                      <option key={d} value={d}>
-                        {d}
-                      </option>
-                    ))}
-                  </select>
+                  <input
+                    id="myday-task-duration"
+                    type="number"
+                    min={5}
+                    max={720}
+                    step={5}
+                    value={estimatedMinutes}
+                    onChange={(e) => setEstimatedMinutes(Number(e.target.value))}
+                    className="df-input w-full rounded-xl px-2.5 py-2 text-xs tabular-nums"
+                  />
                 </div>
               </div>
 
@@ -344,36 +306,23 @@ export function TaskFormModal({
                   htmlFor="myday-task-notes"
                   className="mb-1 block text-xs font-medium text-df-muted"
                 >
-                  Notes (optional)
+                  Description / Notes (optional)
                 </label>
                 <textarea
                   id="myday-task-notes"
                   rows={2}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Key objectives or study materials..."
-                  className="w-full rounded-xl border border-df-line bg-df-inset px-3 py-1.5 text-xs text-df-ink focus:border-df-accent focus:bg-df-elevated focus:outline-none"
+                  placeholder="Key objectives, links, or checklist details…"
+                  className="df-input w-full rounded-xl px-3 py-1.5 text-xs"
                 />
               </div>
-
-              <label className="flex cursor-pointer items-center justify-between rounded-xl border border-df-line bg-df-inset px-3 py-2">
-                <span className="flex items-center gap-2 text-xs font-medium text-df-soft">
-                  <Scissors className="h-3.5 w-3.5 text-df-accent" />
-                  <span>Allow splitting long tasks</span>
-                </span>
-                <input
-                  type="checkbox"
-                  checked={allowSplit}
-                  onChange={(e) => setAllowSplit(e.target.checked)}
-                  className="h-4 w-4 rounded accent-[var(--df-accent)]"
-                />
-              </label>
 
               <div className="flex items-center justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-xl border border-df-line px-3.5 py-2 text-xs font-medium text-df-muted hover:bg-df-inset"
+                  className="df-btn-ghost rounded-xl px-3.5 py-2 text-xs font-medium"
                 >
                   Cancel
                 </button>

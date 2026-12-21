@@ -3,6 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { PlannerDatabase } from './db';
 import type {
+  CreateCustomSlotInput,
+  CreateDreamInput,
   CreateFixedCommitmentInput,
   CreateStudyTaskInput,
   PlanningMode,
@@ -76,6 +78,136 @@ export function createPlannerApp(db: PlannerDatabase, staticDir?: string) {
     } catch (error) {
       const message = (error as Error).message;
       res.status(message.includes('not found') ? 404 : 400).json({ error: message });
+    }
+  });
+
+  app.post('/api/tasks/:id/move', (req, res) => {
+    try {
+      const { slotId, sortOrder } = (req.body ?? {}) as {
+        slotId?: string | null;
+        sortOrder?: number;
+      };
+      const task = db.moveTaskToSlot(req.params.id, {
+        slotId: slotId ?? null,
+        sortOrder,
+      });
+      res.json({ task, state: db.getBootstrapState() });
+    } catch (error) {
+      const message = (error as Error).message;
+      res.status(message.includes('not found') ? 404 : 400).json({ error: message });
+    }
+  });
+
+  app.post('/api/slots', (req, res) => {
+    try {
+      const slot = db.createSlot(req.body as CreateCustomSlotInput);
+      res.status(201).json({ slot, state: db.getBootstrapState() });
+    } catch (error) {
+      res.status(400).json({ error: (error as Error).message });
+    }
+  });
+
+  app.patch('/api/slots/:id', (req, res) => {
+    try {
+      const slot = db.updateSlot(req.params.id, req.body as Partial<CreateCustomSlotInput>);
+      res.json({ slot, state: db.getBootstrapState() });
+    } catch (error) {
+      const message = (error as Error).message;
+      res.status(message.includes('not found') ? 404 : 400).json({ error: message });
+    }
+  });
+
+  app.post('/api/slots/:id/move', (req, res) => {
+    try {
+      const { direction } = (req.body ?? {}) as { direction?: 'up' | 'down' };
+      db.moveSlot(req.params.id, direction === 'up' ? 'up' : 'down');
+      res.json({ state: db.getBootstrapState() });
+    } catch (error) {
+      const message = (error as Error).message;
+      res.status(message.includes('not found') ? 404 : 400).json({ error: message });
+    }
+  });
+
+  app.delete('/api/slots/:id', (req, res) => {
+    try {
+      const taskAction = req.query.taskAction === 'delete' ? 'delete' : 'unassign';
+      db.deleteSlot(req.params.id, taskAction);
+      res.json({ state: db.getBootstrapState() });
+    } catch (error) {
+      const message = (error as Error).message;
+      res.status(message.includes('not found') ? 404 : 400).json({ error: message });
+    }
+  });
+
+  app.post('/api/dreams', (req, res) => {
+    try {
+      const dream = db.createDream(req.body as CreateDreamInput);
+      res.status(201).json({ dream, state: db.getBootstrapState() });
+    } catch (error) {
+      res.status(400).json({ error: (error as Error).message });
+    }
+  });
+
+  app.patch('/api/dreams/:id', (req, res) => {
+    try {
+      const dream = db.updateDream(req.params.id, req.body as Partial<CreateDreamInput>);
+      res.json({ dream, state: db.getBootstrapState() });
+    } catch (error) {
+      const message = (error as Error).message;
+      res.status(message.includes('not found') ? 404 : 400).json({ error: message });
+    }
+  });
+
+  app.post('/api/dreams/:id/achieve', (req, res) => {
+    try {
+      const { achieved } = (req.body ?? {}) as { achieved?: boolean };
+      const dream = db.setDreamAchieved(req.params.id, achieved !== false);
+      res.json({ dream, state: db.getBootstrapState() });
+    } catch (error) {
+      const message = (error as Error).message;
+      res.status(message.includes('not found') ? 404 : 400).json({ error: message });
+    }
+  });
+
+  app.delete('/api/dreams/:id', (req, res) => {
+    try {
+      db.deleteDream(req.params.id);
+      res.json({ state: db.getBootstrapState() });
+    } catch (error) {
+      res.status(400).json({ error: (error as Error).message });
+    }
+  });
+
+  app.post('/api/dreams/:id/milestones', (req, res) => {
+    try {
+      const { title } = (req.body ?? {}) as { title?: string };
+      const milestone = db.createMilestone(req.params.id, title ?? '');
+      res.status(201).json({ milestone, state: db.getBootstrapState() });
+    } catch (error) {
+      const message = (error as Error).message;
+      res.status(message.includes('not found') ? 404 : 400).json({ error: message });
+    }
+  });
+
+  app.patch('/api/milestones/:id', (req, res) => {
+    try {
+      const milestone = db.updateMilestone(
+        req.params.id,
+        (req.body ?? {}) as { title?: string; completed?: boolean }
+      );
+      res.json({ milestone, state: db.getBootstrapState() });
+    } catch (error) {
+      const message = (error as Error).message;
+      res.status(message.includes('not found') ? 404 : 400).json({ error: message });
+    }
+  });
+
+  app.delete('/api/milestones/:id', (req, res) => {
+    try {
+      db.deleteMilestone(req.params.id);
+      res.json({ state: db.getBootstrapState() });
+    } catch (error) {
+      res.status(400).json({ error: (error as Error).message });
     }
   });
 

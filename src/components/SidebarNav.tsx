@@ -1,8 +1,8 @@
 import { motion } from 'framer-motion';
-import { CalendarCheck2, LayoutDashboard, Settings, Sun } from 'lucide-react';
+import { CalendarCheck2, LayoutDashboard, Settings, Sparkles, Sun } from 'lucide-react';
 import { DF_SPRING } from '../lib/motion';
 
-export type AppPage = 'overview' | 'my-day' | 'smart-planner' | 'settings';
+export type AppPage = 'overview' | 'my-day' | 'smart-planner' | 'dream-corner' | 'settings';
 
 interface SidebarNavProps {
   activePage: AppPage;
@@ -37,6 +37,13 @@ const NAV_ITEMS: Array<{
   },
 ];
 
+const DREAM_ITEM = {
+  id: 'dream-corner' as AppPage,
+  label: 'Dream Corner',
+  description: 'Vision & milestones',
+  Icon: Sparkles,
+};
+
 const SETTINGS_ITEM = {
   id: 'settings' as AppPage,
   label: 'Settings',
@@ -44,7 +51,7 @@ const SETTINGS_ITEM = {
   Icon: Settings,
 };
 
-const ALL_MOBILE_ITEMS = [...NAV_ITEMS, SETTINGS_ITEM];
+const ALL_MOBILE_ITEMS = [...NAV_ITEMS, DREAM_ITEM, SETTINGS_ITEM];
 
 function DayflowBrandMark({ size = 'md' }: { size?: 'sm' | 'md' }) {
   const box = size === 'sm' ? 'h-8 w-8 rounded-[9px]' : 'h-10 w-10 rounded-[12px]';
@@ -165,6 +172,61 @@ export function SidebarNav({
                 );
               })}
             </nav>
+
+            {/* Special Featured Section: Dream Corner */}
+            <div className="space-y-1.5 border-t border-df-line pt-4">
+              <p className="px-2.5 pb-1 font-mono text-[10px] font-medium tracking-[0.14em] uppercase text-df-accent-text/90">
+                Sanctuary
+              </p>
+              {(() => {
+                const { id, label, description, Icon } = DREAM_ITEM;
+                const active = activePage === id;
+                return (
+                  <button
+                    type="button"
+                    aria-current={active ? 'page' : undefined}
+                    onClick={() => onNavigate(id)}
+                    className={`group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors duration-150 ${
+                      active
+                        ? 'text-df-ink'
+                        : 'text-df-soft hover:bg-df-accent/10 hover:text-df-ink'
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="sidebar-active-bg"
+                        transition={DF_SPRING}
+                        className="df-nav-active absolute inset-0 rounded-xl"
+                      />
+                    )}
+                    {active && (
+                      <motion.span
+                        layoutId="sidebar-active-bar"
+                        transition={DF_SPRING}
+                        className="df-nav-bar absolute top-2.5 bottom-2.5 left-0 w-[3px] rounded-full"
+                      />
+                    )}
+                    <div
+                      className={`relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition-all duration-150 ${
+                        active
+                          ? 'border-df-accent/40 bg-df-accent/16 text-df-accent shadow-[0_0_16px_-4px_rgba(var(--df-accent-rgb),var(--df-glow-ring-alpha))]'
+                          : 'border-df-accent/22 bg-df-accent/10 text-df-accent group-hover:border-df-accent/40'
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5 transition-transform duration-150 group-hover:scale-110" />
+                    </div>
+                    <div className="relative z-10 min-w-0">
+                      <div className="truncate font-display text-[13px] font-semibold tracking-[-0.01em]">
+                        {label}
+                      </div>
+                      <div className="truncate text-[10.5px] text-df-muted">
+                        {description}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })()}
+            </div>
           </div>
 
           {/* Bottom Settings Link + Open-Canvas Sync Ledger */}

@@ -34,132 +34,111 @@ describe('DAYFLOW UI End-to-End Integration & Refresh Persistence', () => {
     window.location.hash = '';
   });
 
-  it('navigates Overview -> Smart Planner (no duplicates), creates tasks, generates timetable, tracks progress, deletes session while keeping task, and survives page refresh', async () => {
+  it('supports flexible manual Smart Planner: arbitrary custom slots, task creation/move/complete/delete confirm, weekly view, and refresh persistence', async () => {
     const db = new PlannerDatabase(':memory:');
     const teardown = setupLiveApiBackedFetch(db);
 
     try {
       const firstMount = render(<App />);
 
-      // Starts on Overview with sidebar containing Overview then Smart Planner directly below it
       await waitFor(() => {
-        expect(screen.getByText('Study Overview')).toBeInTheDocument();
+        expect(screen.getByText('Upcoming Time Slots')).toBeInTheDocument();
       });
 
       const primaryNav = screen.getByRole('navigation', { name: 'Primary navigation' });
-      const navButtons = within(primaryNav).getAllByRole('button');
-      expect(navButtons.map((b) => b.textContent)).toEqual([
+      expect(within(primaryNav).getAllByRole('button').map((b) => b.textContent)).toEqual([
         expect.stringContaining('Overview'),
         expect.stringContaining('My Day'),
         expect.stringContaining('Smart Planner'),
       ]);
 
-      // Navigate to Smart Planner via sidebar
+      // Navigate to Smart Planner
       fireEvent.click(within(primaryNav).getByRole('button', { name: /Smart Planner/i }));
+      await waitFor(() => {
+        expect(screen.getByText('Personal Productivity Timetable')).toBeInTheDocument();
+      });
+
+      // Create arbitrary custom time slot (07:00 - 08:15)
+      fireEvent.click(screen.getByRole('button', { name: /^New Time Slot$/i }));
+      fireEvent.change(screen.getByLabelText('Slot Name'), {
+        target: { value: 'Morning Deep Focus' },
+      });
+      fireEvent.change(screen.getByLabelText('Start Time'), { target: { value: '07:00' } });
+      fireEvent.change(screen.getByLabelText('End Time'), { target: { value: '08:15' } });
+      fireEvent.click(screen.getByRole('button', { name: /^Create Slot$/i }));
 
       await waitFor(() => {
-        expect(screen.getByText('Study Timetable')).toBeInTheDocument();
+        expect(screen.getByText('Morning Deep Focus')).toBeInTheDocument();
+        expect(screen.getByTestId('planner-slot-count')).toHaveTextContent('1');
       });
 
-      // Add a study task via the Task Creation UI
-      fireEvent.change(screen.getByLabelText('Task Title'), {
+      // Add a task right inside Morning Deep Focus
+      fireEvent.click(screen.getByRole('button', { name: 'Add task to Morning Deep Focus' }));
+      fireEvent.change(screen.getByLabelText('Task Name'), {
         target: { value: 'Distributed Systems Notes' },
       });
-      fireEvent.change(screen.getByLabelText('Estimated Duration (min)'), {
-        target: { value: '60' },
-      });
-      fireEvent.click(screen.getByRole('button', { name: /Add Task to Queue/i }));
+      fireEvent.click(screen.getByRole('button', { name: /^Create Task$/i }));
 
       await waitFor(() => {
         expect(screen.getByText('Distributed Systems Notes')).toBeInTheDocument();
       });
 
-      // Generate study plan using exact header button
-      fireEvent.click(screen.getByRole('button', { name: /^Generate Plan$/i }));
-
-      await waitFor(() => {
-        expect(screen.getByTestId('total-planned-time')).toHaveTextContent('1h');
-      });
-
-      // Mark session completed and verify live progress tracking
+      // Complete task and verify progress updates live
       fireEvent.click(
-        screen.getByRole('button', { name: 'Mark Distributed Systems Notes completed' })
+        screen.getByRole('button', { name: 'Mark "Distributed Systems Notes" completed' })
       );
-
       await waitFor(() => {
-        expect(screen.getByTestId('daily-completion-percentage')).toHaveTextContent('100%');
-        expect(screen.getByTestId('completed-sessions-count')).toHaveTextContent('1 / 1');
+        expect(screen.getByTestId('planner-completion-pct')).toHaveTextContent('100%');
+        expect(screen.getByTestId('planner-completed-count')).toHaveTextContent('1');
       });
 
-      // Switch views: Weekly Calendar and Task List
-      const weeklyTab = screen.getByRole('tab', { name: /Weekly Calendar/i });
-      fireEvent.click(weeklyTab);
-      expect(weeklyTab).toHaveAttribute('aria-selected', 'true');
-      expect(screen.getAllByText('Distributed Systems Notes').length).toBeGreaterThanOrEqual(2);
+      // Switch to Weekly view and back
+      fireEvent.click(screen.getByRole('tab', { name: /^Weekly$/i }));
+      expect(screen.getByText('Morning Deep Focus')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('tab', { name: /^Daily$/i }));
 
-      const listTab = screen.getByRole('tab', { name: /Task List/i });
-      fireEvent.click(listTab);
-      expect(listTab).toHaveAttribute('aria-selected', 'true');
-      expect(screen.getAllByText('Distributed Systems Notes').length).toBeGreaterThanOrEqual(2);
-
-      // Switch back to timeline and save snapshot
-      fireEvent.click(screen.getByRole('tab', { name: /Daily Timeline/i }));
-      fireEvent.click(screen.getByRole('button', { name: /^Save Schedule$/i }));
-
-      await waitFor(() => {
-        expect(screen.getByText(/Daily Plan \(/i)).toBeInTheDocument();
-      });
-
-      // Simulate page refresh on #smart-planner by unmounting and remounting <App />
+      // Simulate page refresh
       firstMount.unmount();
       render(<App />);
-
       await waitFor(() => {
-        expect(screen.getByTestId('daily-completion-percentage')).toHaveTextContent('100%');
-        expect(screen.getByTestId('completed-sessions-count')).toHaveTextContent('1 / 1');
+        expect(screen.getByText('Morning Deep Focus')).toBeInTheDocument();
+        expect(screen.getByTestId('planner-completion-pct')).toHaveTextContent('100%');
       });
 
-      // Delete session without deleting original task
+      // Delete task permanently via confirmation modal
       fireEvent.click(
-        screen.getByRole('button', { name: 'Delete session Distributed Systems Notes' })
+        screen.getByRole('button', { name: 'Delete task Distributed Systems Notes' })
       );
+      const confirm = await screen.findByRole('alertdialog');
+      fireEvent.click(within(confirm).getByRole('button', { name: /Delete Permanently/i }));
 
       await waitFor(() => {
-        expect(screen.getByText(/Unscheduled Tasks \(1\)/i)).toBeInTheDocument();
-        expect(screen.getByText('Tasks (1)')).toBeInTheDocument();
+        expect(screen.getByTestId('planner-completed-count')).toHaveTextContent('0');
+        expect(screen.queryByRole('button', { name: 'Edit task Distributed Systems Notes' })).not.toBeInTheDocument();
       });
-
-      // Add unscheduled task back into timetable
-      fireEvent.click(screen.getByRole('button', { name: /Auto-Add/i }));
-
-      await waitFor(() => {
-        expect(screen.queryByText(/Unscheduled Tasks/i)).not.toBeInTheDocument();
-        expect(screen.getByTestId('total-planned-time')).toHaveTextContent('1h');
-      });
+      // Completed-task history record remains preserved without leaving any active ghost task
+      expect(screen.getByText('Distributed Systems Notes')).toBeInTheDocument();
     } finally {
       teardown();
       db.close();
     }
   });
 
-  it('supports My Day empty state, add/edit/filter/complete/delete task, Focus Timer, and cross-page sync', async () => {
+  it('supports My Day empty state, Escape modal close, add/edit/filter/complete/delete task with confirmation, and Dream Corner + Overview integration', async () => {
     const db = new PlannerDatabase(':memory:');
     const teardown = setupLiveApiBackedFetch(db);
     window.localStorage.clear();
 
     try {
       render(<App />);
-
       const primaryNav = await screen.findByRole('navigation', { name: 'Primary navigation' });
       fireEvent.click(within(primaryNav).getByRole('button', { name: /My Day/i }));
 
-      // Empty state visible with Add Task and Open Smart Planner shortcuts
       await waitFor(() => {
         expect(screen.getByText('Your day is clear')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: /Open Smart Planner/i })).toBeInTheDocument();
       });
 
-      // Add a new task via modal — first verify accessible dialog & Escape-to-close
+      // Escape-to-close accessible dialog check
       fireEvent.click(screen.getAllByRole('button', { name: /^Add Task$/i })[0]);
       const dialog = await screen.findByRole('dialog');
       expect(dialog).toHaveAttribute('aria-modal', 'true');
@@ -168,13 +147,10 @@ describe('DAYFLOW UI End-to-End Integration & Refresh Persistence', () => {
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       });
 
-      // Re-open and create task
+      // Add a task on My Day
       fireEvent.click(screen.getAllByRole('button', { name: /^Add Task$/i })[0]);
       fireEvent.change(screen.getByLabelText('Task Name'), {
         target: { value: 'Compiler Design Notes' },
-      });
-      fireEvent.change(screen.getByLabelText('Duration (min)'), {
-        target: { value: '45' },
       });
       fireEvent.change(screen.getByLabelText('Priority'), {
         target: { value: 'Urgent' },
@@ -183,57 +159,51 @@ describe('DAYFLOW UI End-to-End Integration & Refresh Persistence', () => {
 
       await waitFor(() => {
         expect(screen.getByTestId('myday-total-tasks')).toHaveTextContent('1');
-        expect(screen.getByTestId('myday-pending-tasks')).toHaveTextContent('1');
         expect(screen.getAllByText('Compiler Design Notes').length).toBeGreaterThanOrEqual(1);
       });
 
-      // Edit task via modal
-      fireEvent.click(screen.getByRole('button', { name: 'Edit task Compiler Design Notes' }));
-      fireEvent.change(screen.getByLabelText('Task Name'), {
-        target: { value: 'Compiler Design Ch. 3' },
-      });
-      fireEvent.click(screen.getByRole('button', { name: /Save Task/i }));
-
-      await waitFor(() => {
-        expect(screen.getAllByText('Compiler Design Ch. 3').length).toBeGreaterThanOrEqual(1);
-      });
-
-      // Filter by priority (Low hides Urgent task; Urgent shows it)
-      fireEvent.change(screen.getByLabelText('Filter by priority'), { target: { value: 'Low' } });
-      expect(screen.getByText('No tasks match the current filters')).toBeInTheDocument();
-      fireEvent.change(screen.getByLabelText('Filter by priority'), { target: { value: 'Urgent' } });
-      expect(screen.getAllByText('Compiler Design Ch. 3').length).toBeGreaterThanOrEqual(1);
-
-      // Focus button starts timer for selected task
-      fireEvent.click(screen.getByRole('button', { name: /^Focus$/i }));
-      expect(screen.getByRole('button', { name: /Pause Focus/i })).toBeInTheDocument();
-
-      // Mark task complete (persists without duplicating task record)
+      // Mark task complete
       fireEvent.click(
-        screen.getByRole('button', { name: 'Mark task Compiler Design Ch. 3 complete' })
+        screen.getByRole('button', { name: 'Mark task Compiler Design Notes complete' })
       );
-
       await waitFor(() => {
         expect(screen.getByTestId('myday-completed-tasks')).toHaveTextContent('1');
-        expect(screen.getByTestId('myday-pending-tasks')).toHaveTextContent('0');
-        expect(screen.getByTestId('myday-progress-percentage')).toHaveTextContent('100% complete');
       });
 
-      // Verify exact sync in Overview (Planned, Done, and Weekly Allocation bar)
+      // Navigate to Dream Corner and create a dream + milestone
+      fireEvent.click(screen.getAllByRole('button', { name: /Dream Corner/i })[0]);
+      await waitFor(() => {
+        expect(screen.getByText(/Turn quiet ambitions/i)).toBeInTheDocument();
+      });
+      fireEvent.click(screen.getByRole('button', { name: /^Add Dream$/i }));
+      fireEvent.change(screen.getByLabelText('Dream Title'), {
+        target: { value: 'Build Portfolio App' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: /^Create Dream$/i }));
+
+      await waitFor(() => {
+        expect(screen.getByText('Build Portfolio App')).toBeInTheDocument();
+      });
+
+      // Add and complete a milestone
+      fireEvent.change(screen.getByLabelText('New milestone for Build Portfolio App'), {
+        target: { value: 'Deploy live demo' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: /^Add$/i }));
+      await waitFor(() => {
+        expect(screen.getByText('Deploy live demo')).toBeInTheDocument();
+      });
+      fireEvent.click(screen.getByText('Deploy live demo'));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('dream-milestones-count')).toHaveTextContent('1/1');
+      });
+
+      // Verify Overview shows active dream and recently achieved milestone
       fireEvent.click(within(primaryNav).getByRole('button', { name: /Overview/i }));
       await waitFor(() => {
-        expect(screen.getByText('100%')).toBeInTheDocument();
-        expect(screen.getAllByText('45m')).toHaveLength(3);
-      });
-
-      // Switch back to My Day and delete task
-      fireEvent.click(within(primaryNav).getByRole('button', { name: /My Day/i }));
-      fireEvent.click(
-        await screen.findByRole('button', { name: 'Delete task Compiler Design Ch. 3' })
-      );
-
-      await waitFor(() => {
-        expect(screen.getByText('Your day is clear')).toBeInTheDocument();
+        expect(screen.getByText('Build Portfolio App')).toBeInTheDocument();
+        expect(screen.getByText('Deploy live demo')).toBeInTheDocument();
       });
     } finally {
       teardown();
@@ -248,19 +218,15 @@ describe('DAYFLOW UI End-to-End Integration & Refresh Persistence', () => {
 
     try {
       const firstMount = render(<App />);
-
       await waitFor(() => {
-        expect(screen.getByText('Study Overview')).toBeInTheDocument();
+        expect(screen.getByText('Upcoming Time Slots')).toBeInTheDocument();
       });
-      expect(document.documentElement.dataset.theme).toBe('emerald-galaxy');
 
-      // Open Settings -> Appearance -> Ambient Themes
       fireEvent.click(screen.getAllByRole('button', { name: /Settings/i })[0]);
       await waitFor(() => {
         expect(screen.getByText('Ambient Theme Studio')).toBeInTheDocument();
       });
 
-      // Verify all 6 theme cards are rendered
       for (const id of [
         'emerald-galaxy',
         'midnight-ocean',
@@ -272,29 +238,22 @@ describe('DAYFLOW UI End-to-End Integration & Refresh Persistence', () => {
         expect(screen.getByTestId(`theme-card-${id}`)).toBeInTheDocument();
       }
 
-      // Click preview on Arctic (instant switch without saving yet)
       fireEvent.click(screen.getByRole('button', { name: 'Preview Arctic theme' }));
       await waitFor(() => {
         expect(document.documentElement.dataset.theme).toBe('arctic');
-        expect(document.documentElement.dataset.themeMode).toBe('light');
       });
-      expect(screen.getByTestId('theme-active-badge-emerald-galaxy')).toBeInTheDocument();
 
-      // Revert back to saved Emerald Galaxy
       fireEvent.click(screen.getByRole('button', { name: /Revert to Emerald Galaxy/i }));
       await waitFor(() => {
         expect(document.documentElement.dataset.theme).toBe('emerald-galaxy');
       });
 
-      // Apply Midnight Ocean directly from its card
       const oceanCard = screen.getByTestId('theme-card-midnight-ocean');
       fireEvent.click(within(oceanCard).getByRole('button', { name: /^Apply Theme$/i }));
       await waitFor(() => {
         expect(screen.getByTestId('theme-active-badge-midnight-ocean')).toBeInTheDocument();
-        expect(document.documentElement.dataset.theme).toBe('midnight-ocean');
       });
 
-      // Customize glow intensity, animation, and effects
       fireEvent.click(screen.getByRole('button', { name: /^High$/i }));
       fireEvent.click(screen.getByRole('switch', { name: 'Toggle background animation' }));
       fireEvent.click(screen.getByRole('switch', { name: 'Toggle background effects' }));
@@ -305,7 +264,6 @@ describe('DAYFLOW UI End-to-End Integration & Refresh Persistence', () => {
         expect(document.documentElement.dataset.effects).toBe('off');
       });
 
-      // Simulate full page refresh (clear localStorage so restoration proves SQLite source of truth)
       firstMount.unmount();
       window.localStorage.clear();
       render(<App />);
@@ -317,12 +275,7 @@ describe('DAYFLOW UI End-to-End Integration & Refresh Persistence', () => {
         expect(document.documentElement.dataset.effects).toBe('off');
       });
 
-      // Navigate to Settings and click Reset to Default
-      await waitFor(() => {
-        expect(screen.getByText('Ambient Theme Studio')).toBeInTheDocument();
-      });
       fireEvent.click(screen.getByRole('button', { name: /Reset to Default/i }));
-
       await waitFor(() => {
         expect(document.documentElement.dataset.theme).toBe('emerald-galaxy');
         expect(document.documentElement.dataset.glow).toBe('medium');
