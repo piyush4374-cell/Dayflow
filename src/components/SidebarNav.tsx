@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { CalendarCheck2, LayoutDashboard, Settings, Sun } from 'lucide-react';
+import { DF_SPRING } from '../lib/motion';
 
 export type AppPage = 'overview' | 'my-day' | 'smart-planner' | 'settings';
 
@@ -126,14 +127,14 @@ export function SidebarNav({
                     {active && (
                       <motion.span
                         layoutId="sidebar-active-bg"
-                        transition={{ type: 'spring', stiffness: 440, damping: 34 }}
+                        transition={DF_SPRING}
                         className="df-nav-active absolute inset-0 rounded-xl"
                       />
                     )}
                     {active && (
                       <motion.span
                         layoutId="sidebar-active-bar"
-                        transition={{ type: 'spring', stiffness: 440, damping: 34 }}
+                        transition={DF_SPRING}
                         className="df-nav-bar absolute top-2.5 bottom-2.5 left-0 w-[3px] rounded-full"
                       />
                     )}
@@ -145,7 +146,7 @@ export function SidebarNav({
                           : 'border-df-line bg-df-inset text-df-muted group-hover:border-df-accent/28 group-hover:text-df-ink'
                       }`}
                     >
-                      <Icon className="h-3.5 w-3.5" />
+                      <Icon className="h-3.5 w-3.5 transition-transform duration-150 group-hover:scale-110" />
                     </div>
 
                     <div className="relative z-10 min-w-0">
@@ -230,7 +231,7 @@ export function SidebarNav({
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-[10.5px] font-medium text-df-accent">
                   <span className="relative flex h-2 w-2" aria-hidden="true">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-df-accent opacity-55" />
+                    <span className="df-live-ping absolute inline-flex h-full w-full motion-safe:animate-ping rounded-full bg-df-accent opacity-55" />
                     <span className="relative inline-flex h-2 w-2 rounded-full bg-df-accent" />
                   </span>
                   Live

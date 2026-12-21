@@ -4,6 +4,7 @@ import {
   Clock,
   Copy,
   Edit3,
+  Loader2,
   Lock,
   Plus,
   Scissors,
@@ -613,7 +614,11 @@ export function TaskStudioColumn({
                 disabled={isBusy}
                 className="df-btn-primary flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold disabled:opacity-60"
               >
-                <Plus className="h-3.5 w-3.5" />
+                {isBusy ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Plus className="h-3.5 w-3.5" />
+                )}
                 <span>{editingTaskId ? 'Update Study Task' : 'Add Task to Queue'}</span>
               </button>
             </form>
@@ -930,9 +935,10 @@ export function TaskStudioColumn({
                 <button
                   type="submit"
                   disabled={isBusy}
-                  className="df-btn-primary flex-1 rounded-xl px-3 py-2 text-xs font-semibold disabled:opacity-50"
+                  className="df-btn-primary inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold disabled:opacity-50"
                 >
-                  Save {WEEKDAY_SHORT[selectedWeekday]}
+                  {isBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  <span>Save {WEEKDAY_SHORT[selectedWeekday]}</span>
                 </button>
                 <button
                   type="button"

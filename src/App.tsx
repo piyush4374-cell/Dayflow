@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { AlertCircle, CheckCircle2, Loader2, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { addDaysIso, minutesToTime, timeToMinutes } from '../shared/time';
@@ -25,6 +25,7 @@ import { SidebarNav, type AppPage } from './components/SidebarNav';
 import { TaskStudioColumn } from './components/TaskStudioColumn';
 import { TimetableCanvas, type TimetableView } from './components/TimetableCanvas';
 import { plannerApi } from './lib/api';
+import { PAGE_TRANSITION_VARIANTS, TOAST_VARIANTS } from './lib/motion';
 import {
   applyThemePreferences,
   loadCachedThemePreferences,
@@ -92,6 +93,7 @@ export function App() {
     setActivePage(page);
     if (typeof window !== 'undefined') {
       window.location.hash = `#${page}`;
+      window.scrollTo?.({ top: 0, behavior: 'instant' as ScrollBehavior });
     }
   }, []);
 
@@ -512,6 +514,7 @@ export function App() {
   ).length;
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="relative min-h-screen overflow-x-clip text-df-ink">
       <AmbientStage />
       <div className="relative z-10 min-h-screen lg:flex">
@@ -539,30 +542,49 @@ export function App() {
         <AnimatePresence>
           {toast && (
             <motion.div
-              initial={{ opacity: 0, y: 12, scale: 0.97 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 8, scale: 0.97 }}
-              transition={{ duration: 0.18, ease: 'easeOut' }}
-              className="df-modal-glass fixed right-5 bottom-5 z-50 flex max-w-sm items-center gap-2.5 rounded-2xl px-4 py-3 text-xs font-medium"
+              key={`${toast.kind}-${toast.text}`}
+              role={toast.kind === 'error' ? 'alert' : 'status'}
+              aria-live={toast.kind === 'error' ? 'assertive' : 'polite'}
+              variants={TOAST_VARIANTS}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              className="df-modal-glass fixed right-5 bottom-5 z-50 flex max-w-sm items-center gap-2.5 overflow-hidden rounded-2xl px-4 py-3 text-xs font-medium"
               style={{
                 borderColor:
                   toast.kind === 'error' ? 'var(--df-danger-border)' : 'var(--df-border-active)',
               }}
             >
-              {toast.kind === 'error' ? (
-                <AlertCircle className="h-4 w-4 shrink-0 text-[var(--df-danger-text)]" />
-              ) : (
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-df-accent" />
-              )}
+              <span
+                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg ${
+                  toast.kind === 'error'
+                    ? 'bg-[var(--df-danger-bg)] text-[var(--df-danger-text)]'
+                    : 'bg-df-accent/14 text-df-accent'
+                }`}
+              >
+                {toast.kind === 'error' ? (
+                  <AlertCircle className="h-3.5 w-3.5" />
+                ) : (
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                )}
+              </span>
               <span className="text-df-ink">{toast.text}</span>
               <button
                 type="button"
                 aria-label="Dismiss notification"
                 onClick={() => setToast(null)}
-                className="ml-1 rounded-md p-0.5 text-df-muted/85 transition hover:bg-df-elevated hover:text-df-ink"
+                className="ml-1 rounded-md p-1 text-df-muted transition hover:bg-df-elevated hover:text-df-ink active:scale-90"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
+              <span
+                aria-hidden="true"
+                className="df-toast-progress absolute inset-x-0 bottom-0 h-[2px]"
+                style={{
+                  backgroundColor:
+                    toast.kind === 'error' ? 'var(--df-danger-text)' : 'var(--df-accent)',
+                }}
+              />
             </motion.div>
           )}
         </AnimatePresence>
@@ -570,10 +592,10 @@ export function App() {
         <AnimatePresence mode="wait">
           <motion.div
             key={activePage}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.18, ease: 'easeOut' }}
+            variants={PAGE_TRANSITION_VARIANTS}
+            initial="initial"
+            animate="animate"
+            exit="exit"
           >
             {activePage === 'overview' ? (
               <OverviewPage
@@ -719,6 +741,7 @@ export function App() {
       />
       </div>
     </div>
+    </MotionConfig>
   );
 }
 

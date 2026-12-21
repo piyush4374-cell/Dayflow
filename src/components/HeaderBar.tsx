@@ -4,11 +4,13 @@ import {
   Calendar,
   ChevronLeft,
   ChevronRight,
+  Loader2,
   RefreshCw,
   Sparkles,
 } from 'lucide-react';
 import { addDaysIso, formatDateShort, getTodayIsoDate } from '../../shared/time';
 import type { PlanningMode } from '../../shared/types';
+import { DF_SPRING } from '../lib/motion';
 import type { AppPage } from './SidebarNav';
 
 interface HeaderBarProps {
@@ -74,7 +76,7 @@ export function HeaderBar({
                   {active && (
                     <motion.span
                       layoutId="header-mode-pill"
-                      transition={{ type: 'spring', stiffness: 500, damping: 38 }}
+                      transition={DF_SPRING}
                       className="df-elevated absolute inset-0 rounded-[9px] border-df-accent/28 shadow-[0_0_16px_-6px_rgba(var(--df-accent-rgb),var(--df-glow-ring-alpha))]"
                     />
                   )}
@@ -132,12 +134,14 @@ export function HeaderBar({
             type="button"
             disabled={isBusy}
             onClick={onGenerate}
-            className="df-btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-60"
+            className="df-btn-primary group inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {hasGeneratedSessions ? (
-              <RefreshCw className={`h-3.5 w-3.5 ${isBusy ? 'animate-spin' : ''}`} />
+            {isBusy ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : hasGeneratedSessions ? (
+              <RefreshCw className="h-3.5 w-3.5 transition-transform duration-200 group-hover:rotate-45" />
             ) : (
-              <Sparkles className="h-3.5 w-3.5" />
+              <Sparkles className="h-3.5 w-3.5 transition-transform duration-200 group-hover:scale-110" />
             )}
             <span>{hasGeneratedSessions ? 'Regenerate Plan' : 'Generate Plan'}</span>
           </button>
@@ -147,9 +151,13 @@ export function HeaderBar({
             type="button"
             disabled={isBusy}
             onClick={onSaveSchedule}
-            className="df-btn-ghost inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium whitespace-nowrap disabled:opacity-50"
+            className="df-btn-ghost group inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-55"
           >
-            <BookmarkCheck className="h-3.5 w-3.5 text-df-accent" />
+            {isBusy ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-df-accent" />
+            ) : (
+              <BookmarkCheck className="h-3.5 w-3.5 text-df-accent transition-transform duration-150 group-hover:scale-110" />
+            )}
             <span>Save Schedule</span>
           </button>
         </div>

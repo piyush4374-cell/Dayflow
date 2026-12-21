@@ -1,8 +1,10 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { CalendarClock, Sparkles, Trash2, X } from 'lucide-react';
+import { CalendarClock, Loader2, Sparkles, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { minutesToTime, timeToMinutes } from '../../shared/time';
 import type { ScheduledSession, StudyTask, UnscheduledTaskReason } from '../../shared/types';
+import { MODAL_BACKDROP_VARIANTS, MODAL_PANEL_VARIANTS } from '../lib/motion';
+import { useModalA11y } from '../lib/useModalA11y';
 
 export type SessionModalState =
   | { mode: 'edit'; session: ScheduledSession }
@@ -51,6 +53,7 @@ export function SessionEditorModal({
   const [notes, setNotes] = useState('');
   const [status, setStatus] = useState<ScheduledSession['status']>('planned');
   const [error, setError] = useState<string | null>(null);
+  const dialogRef = useModalA11y(Boolean(modal), onClose);
 
   useEffect(() => {
     setError(null);
@@ -133,17 +136,26 @@ export function SessionEditorModal({
     <AnimatePresence>
       {modal && (
         <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
+          variants={MODAL_BACKDROP_VARIANTS}
+          initial="initial"
+          animate="animate"
+          exit="exit"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) onClose();
+          }}
           className="df-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
         >
           <motion.div
-            initial={{ opacity: 0, y: 12, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.97 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-            className="df-modal-glass w-full max-w-md rounded-2xl p-5"
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="session-modal-title"
+            tabIndex={-1}
+            variants={MODAL_PANEL_VARIANTS}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            className="df-modal-glass w-full max-w-md rounded-2xl p-5 focus:outline-none"
           >
             <div className="mb-4 flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
@@ -151,7 +163,7 @@ export function SessionEditorModal({
                   <CalendarClock className="h-4 w-4" />
                 </div>
                 <div>
-                  <h3 className="font-display text-base font-semibold text-df-ink">
+                  <h3 id="session-modal-title" className="font-display text-base font-semibold text-df-ink">
                     {modal.mode === 'edit' ? 'Edit & Move Session' : 'Schedule Unscheduled Task'}
                   </h3>
                   <p className="text-xs text-df-muted">
@@ -296,9 +308,10 @@ export function SessionEditorModal({
                   <button
                     type="submit"
                     disabled={isBusy}
-                    className="df-btn-primary rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-50"
+                    className="df-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-55"
                   >
-                    {modal.mode === 'edit' ? 'Save Changes' : 'Place Session'}
+                    {isBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                    <span>{modal.mode === 'edit' ? 'Save Changes' : 'Place Session'}</span>
                   </button>
                 </div>
               </div>

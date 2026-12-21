@@ -5,6 +5,7 @@ import {
   Clock,
   Edit3,
   History,
+  Loader2,
   RotateCcw,
   SkipForward,
   Trash2,
@@ -17,6 +18,7 @@ import type {
   SchedulePlan,
   ScheduledSession,
 } from '../../shared/types';
+import { DF_EASE } from '../lib/motion';
 import { getCategoryStyle } from '../lib/theme';
 
 interface InsightsColumnProps {
@@ -105,7 +107,7 @@ export function InsightsColumn({
                   strokeDasharray={ringCircumference}
                   initial={{ strokeDashoffset: ringCircumference }}
                   animate={{ strokeDashoffset: strokeOffset }}
-                  transition={{ duration: 0.45, ease: 'easeOut' }}
+                  transition={{ duration: 0.45, ease: DF_EASE }}
                   className="df-accent-ring-glow"
                 />
               </svg>
@@ -289,9 +291,10 @@ export function InsightsColumn({
           <button
             type="submit"
             disabled={isBusy}
-            className="df-btn-primary rounded-xl px-3 py-1.5 text-xs font-semibold"
+            className="df-btn-primary inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold disabled:opacity-60"
           >
-            Save
+            {isBusy && <Loader2 className="h-3 w-3 animate-spin" />}
+            <span>Save</span>
           </button>
         </form>
 

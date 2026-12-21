@@ -187,8 +187,14 @@ export function MyDayPage({
               <motion.div
                 initial={{ width: 0 }}
                 animate={{ width: `${dailyProgress.completionPercentage}%` }}
-                transition={{ duration: 0.45, ease: 'easeOut' }}
-                className="h-full rounded-full bg-gradient-to-r from-df-accent-2 to-df-accent"
+                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                className="df-progress-fill h-full rounded-full bg-gradient-to-r from-df-accent-2 to-df-accent"
+                style={{
+                  boxShadow:
+                    dailyProgress.completionPercentage > 0
+                      ? '0 0 12px rgba(var(--df-accent-rgb), var(--df-glow-ring-alpha))'
+                      : 'none',
+                }}
               />
             </div>
             <span
@@ -255,7 +261,7 @@ export function MyDayPage({
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.22, delay: idx * 0.04, ease: 'easeOut' }}
-            className={`df-card-hover relative overflow-hidden rounded-2xl p-4 sm:p-5 ${
+            className={`df-card-lift relative overflow-hidden rounded-2xl p-4 sm:p-5 ${
               highlighted ? 'df-card-featured' : 'df-card'
             }`}
           >
@@ -310,10 +316,10 @@ export function MyDayPage({
             <button
               type="button"
               onClick={onOpenSmartPlanner}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-df-line bg-df-inset px-4 py-2.5 text-xs font-semibold text-df-ink hover:border-df-accent/40 hover:bg-df-elevated"
+              className="group inline-flex items-center gap-1.5 rounded-xl border border-df-line bg-df-inset px-4 py-2.5 text-xs font-semibold text-df-ink transition hover:border-df-accent/40 hover:bg-df-elevated"
             >
               <span>Open Smart Planner</span>
-              <ArrowRight className="h-3.5 w-3.5 text-df-accent" />
+              <ArrowRight className="h-3.5 w-3.5 text-df-accent transition-transform duration-150 group-hover:translate-x-0.5" />
             </button>
           </div>
         </section>

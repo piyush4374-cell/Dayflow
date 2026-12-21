@@ -6,6 +6,7 @@ import { App } from '../src/App';
 import { dispatchToExpressApp } from './test-helpers';
 
 function setupLiveApiBackedFetch(db: PlannerDatabase) {
+  window.scrollTo = vi.fn();
   const app = createPlannerApp(db);
   const originalFetch = globalThis.fetch;
 
@@ -158,7 +159,16 @@ describe('DAYFLOW UI End-to-End Integration & Refresh Persistence', () => {
         expect(screen.getByRole('button', { name: /Open Smart Planner/i })).toBeInTheDocument();
       });
 
-      // Add a new task via modal
+      // Add a new task via modal — first verify accessible dialog & Escape-to-close
+      fireEvent.click(screen.getAllByRole('button', { name: /^Add Task$/i })[0]);
+      const dialog = await screen.findByRole('dialog');
+      expect(dialog).toHaveAttribute('aria-modal', 'true');
+      fireEvent.keyDown(document, { key: 'Escape' });
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      });
+
+      // Re-open and create task
       fireEvent.click(screen.getAllByRole('button', { name: /^Add Task$/i })[0]);
       fireEvent.change(screen.getByLabelText('Task Name'), {
         target: { value: 'Compiler Design Notes' },

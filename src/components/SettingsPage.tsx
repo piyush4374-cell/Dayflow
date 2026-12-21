@@ -361,7 +361,7 @@ export function SettingsPage({
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.24, delay: idx * 0.035, ease: 'easeOut' }}
                 data-testid={`theme-card-${theme.id}`}
-                className={`df-card-hover flex flex-col rounded-2xl p-4 ${
+                className={`df-card-lift flex flex-col rounded-2xl p-4 ${
                   isCurrentPreview
                     ? 'df-card-featured df-selected-glow'
                     : 'df-card'

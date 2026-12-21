@@ -10,6 +10,7 @@ import {
 import { useEffect, useState } from 'react';
 import { formatDuration } from '../../shared/time';
 import type { StudyTask } from '../../shared/types';
+import { DF_EASE } from '../lib/motion';
 import { getCategoryStyle } from '../lib/theme';
 
 interface FocusTimerState {
@@ -271,7 +272,7 @@ export function FocusTimerPanel({
                 strokeDasharray={circumference}
                 initial={{ strokeDashoffset: circumference }}
                 animate={{ strokeDashoffset: strokeOffset }}
-                transition={{ duration: 0.35, ease: 'easeOut' }}
+                transition={{ duration: 0.35, ease: DF_EASE }}
                 className="df-accent-ring-glow"
               />
             </svg>
@@ -362,7 +363,7 @@ export function FocusTimerPanel({
       </section>
 
       {/* Shortcut Card to Smart Planner */}
-      <section className="df-card df-card-hover rounded-2xl p-4">
+      <section className="df-card df-card-lift rounded-2xl p-4">
         <h3 className="font-display text-sm font-semibold text-df-ink">
           Need a Full Timetable?
         </h3>
@@ -372,10 +373,10 @@ export function FocusTimerPanel({
         <button
           type="button"
           onClick={onOpenSmartPlanner}
-          className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-df-line bg-df-inset px-3 py-2 text-xs font-semibold text-df-ink transition hover:border-df-accent/40 hover:bg-df-elevated"
+          className="group mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-df-line bg-df-inset px-3 py-2 text-xs font-semibold text-df-ink transition hover:border-df-accent/40 hover:bg-df-elevated"
         >
           <span>Open Smart Planner</span>
-          <ArrowRight className="h-3.5 w-3.5 text-df-accent" />
+          <ArrowRight className="h-3.5 w-3.5 text-df-accent transition-transform duration-150 group-hover:translate-x-0.5" />
         </button>
       </section>
     </aside>

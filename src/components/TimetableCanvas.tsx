@@ -35,6 +35,7 @@ import type {
   UnscheduledTaskReason,
   WeekdayAvailability,
 } from '../../shared/types';
+import { DF_SPRING } from '../lib/motion';
 import { PRIORITY_DOTS, PRIORITY_STYLES, getCategoryStyle } from '../lib/theme';
 
 export type TimetableView = 'timeline' | 'weekly' | 'list';
@@ -169,7 +170,7 @@ export function TimetableCanvas({
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         onClick={() => onSelectSession(session)}
-        className={`df-card-hover group relative cursor-pointer overflow-hidden rounded-2xl border p-3.5 transition ${catStyle.cardBg} ${catStyle.cardBorder} ${
+        className={`df-card-lift group relative cursor-pointer overflow-hidden rounded-2xl border p-3.5 transition ${catStyle.cardBg} ${catStyle.cardBorder} ${
           isSelected ? 'df-selected-glow' : ''
         } ${isSkipped ? 'opacity-65' : ''}`}
       >
@@ -374,14 +375,21 @@ export function TimetableCanvas({
                   aria-selected={active}
                   type="button"
                   onClick={() => onChangeView(id)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                  className={`relative inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                     active
-                      ? 'df-elevated text-df-ink shadow-[0_0_18px_-8px_rgba(var(--df-accent-rgb),var(--df-glow-ring-alpha))]'
+                      ? 'text-df-ink'
                       : 'text-df-muted hover:text-df-ink'
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5 text-df-accent" />
-                  <span>{label}</span>
+                  {active && (
+                    <motion.span
+                      layoutId="timetable-view-pill"
+                      transition={DF_SPRING}
+                      className="df-elevated absolute inset-0 rounded-lg border-df-accent/28 shadow-[0_0_18px_-8px_rgba(var(--df-accent-rgb),var(--df-glow-ring-alpha))]"
+                    />
+                  )}
+                  <Icon className="relative z-10 h-3.5 w-3.5 text-df-accent" />
+                  <span className="relative z-10">{label}</span>
                 </button>
               );
             })}

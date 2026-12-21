@@ -126,6 +126,12 @@
   --df-blur-panel: 14px;
   --df-blur-chrome: 18px;
   --df-blur-modal: 22px;
+
+  /* Unified motion tokens */
+  --df-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --df-dur-fast: 150ms;
+  --df-dur-med: 240ms;
+  --df-dur-theme: 300ms;
 }
 
 :root[data-glow="low"] {
@@ -182,6 +188,11 @@
   animation: none !important;
 }
 
+:root[data-animation="off"] .df-live-ping {
+  animation: none !important;
+  opacity: 0;
+}
+
 @layer base {
   html {
     background-color: var(--df-bg-deep);
@@ -198,8 +209,8 @@
     color: var(--df-text-primary);
     min-height: 100vh;
     transition:
-      background-color 280ms ease,
-      color 240ms ease;
+      background-color var(--df-dur-theme) var(--df-ease-out),
+      color var(--df-dur-med) var(--df-ease-out);
   }
 
   h1,
@@ -216,6 +227,22 @@
     cursor: pointer;
   }
 
+  input,
+  select,
+  textarea {
+    transition:
+      border-color var(--df-dur-fast) var(--df-ease-out),
+      background-color var(--df-dur-theme) var(--df-ease-out),
+      color var(--df-dur-theme) var(--df-ease-out),
+      box-shadow var(--df-dur-fast) var(--df-ease-out);
+  }
+
+  select:hover:not(:disabled),
+  input:hover:not(:disabled):not([type="checkbox"]):not([type="radio"]),
+  textarea:hover:not(:disabled) {
+    border-color: var(--df-border-hover);
+  }
+
   select option {
     background-color: var(--df-surface-option);
     color: var(--df-text-primary);
@@ -230,6 +257,11 @@
   :focus-visible {
     outline: 2px solid var(--df-border-active);
     outline-offset: 2px;
+    border-radius: 0.5rem;
+  }
+
+  svg circle {
+    transition: stroke var(--df-dur-theme) var(--df-ease-out);
   }
 }
 
@@ -335,8 +367,16 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .df-ambient-bloom {
+  .df-ambient-bloom,
+  .df-live-ping,
+  .df-toast-progress {
     animation: none !important;
+  }
+
+  .df-card-lift:hover,
+  .df-btn-primary:hover:not(:disabled),
+  .df-btn-ghost:hover:not(:disabled) {
+    transform: none !important;
   }
 }
 
@@ -510,10 +550,10 @@
 /* Hover, selection & active navigation */
 .df-card-hover {
   transition:
-    border-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    border-color var(--df-dur-med) var(--df-ease-out),
+    background-color var(--df-dur-med) var(--df-ease-out),
+    box-shadow var(--df-dur-med) var(--df-ease-out),
+    transform var(--df-dur-med) var(--df-ease-out);
 }
 
 .df-card-hover:hover {
@@ -523,6 +563,28 @@
     inset 0 1px 0 var(--df-specular-top),
     0 18px 38px -24px rgba(var(--df-shadow-rgb), calc(0.84 * var(--df-shadow-strength))),
     0 0 32px -14px rgba(var(--df-accent-rgb), var(--df-glow-panel-alpha));
+}
+
+.df-card-lift {
+  transition:
+    border-color var(--df-dur-med) var(--df-ease-out),
+    background-color var(--df-dur-med) var(--df-ease-out),
+    box-shadow var(--df-dur-med) var(--df-ease-out),
+    transform var(--df-dur-med) var(--df-ease-out);
+}
+
+.df-card-lift:hover {
+  transform: translateY(-2px);
+  border-color: var(--df-border-hover);
+  background-color: var(--df-surface-glass-hover);
+  box-shadow:
+    inset 0 1px 0 var(--df-specular-top),
+    0 22px 42px -22px rgba(var(--df-shadow-rgb), calc(0.88 * var(--df-shadow-strength))),
+    0 0 34px -14px rgba(var(--df-accent-rgb), var(--df-glow-panel-alpha));
+}
+
+.df-card-lift:active {
+  transform: translateY(0);
 }
 
 .df-selected-glow {
@@ -580,21 +642,33 @@
     0 0 24px -6px rgba(var(--df-accent-rgb), var(--df-glow-btn-alpha)),
     0 6px 16px -6px rgba(var(--df-shadow-rgb), calc(0.65 * var(--df-shadow-strength)));
   transition:
-    filter 160ms ease,
-    box-shadow 200ms ease,
-    transform 130ms ease;
+    filter var(--df-dur-fast) var(--df-ease-out),
+    box-shadow var(--df-dur-med) var(--df-ease-out),
+    transform var(--df-dur-fast) var(--df-ease-out),
+    background-color var(--df-dur-theme) var(--df-ease-out),
+    color var(--df-dur-theme) var(--df-ease-out);
 }
 
 .df-btn-primary:hover:not(:disabled) {
   filter: brightness(1.06);
+  transform: translateY(-1px);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.48),
     0 0 34px -4px rgba(var(--df-accent-rgb), var(--df-glow-btn-hover-alpha)),
-    0 8px 20px -6px rgba(var(--df-shadow-rgb), calc(0.72 * var(--df-shadow-strength)));
+    0 10px 22px -8px rgba(var(--df-shadow-rgb), calc(0.75 * var(--df-shadow-strength)));
 }
 
 .df-btn-primary:active:not(:disabled) {
-  transform: scale(0.985);
+  transform: translateY(0) scale(0.975);
+}
+
+.df-btn-primary:focus-visible {
+  outline: 2px solid var(--df-accent);
+  outline-offset: 2px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 0 0 4px rgba(var(--df-accent-rgb), 0.22),
+    0 0 28px -4px rgba(var(--df-accent-rgb), var(--df-glow-btn-hover-alpha));
 }
 
 .df-btn-ghost {
@@ -605,21 +679,76 @@
   -webkit-backdrop-filter: blur(10px);
   box-shadow: inset 0 1px 0 var(--df-specular-top);
   transition:
-    background-color 160ms ease,
-    border-color 180ms ease,
-    box-shadow 200ms ease,
-    transform 130ms ease;
+    background-color var(--df-dur-theme) var(--df-ease-out),
+    color var(--df-dur-theme) var(--df-ease-out),
+    border-color var(--df-dur-fast) var(--df-ease-out),
+    box-shadow var(--df-dur-med) var(--df-ease-out),
+    transform var(--df-dur-fast) var(--df-ease-out);
 }
 
 .df-btn-ghost:hover:not(:disabled) {
+  transform: translateY(-1px);
   border-color: var(--df-border-hover);
   box-shadow:
     inset 0 1px 0 var(--df-specular-top),
+    0 8px 20px -14px rgba(var(--df-shadow-rgb), calc(0.75 * var(--df-shadow-strength))),
     0 0 22px -12px rgba(var(--df-accent-rgb), var(--df-glow-panel-alpha));
 }
 
 .df-btn-ghost:active:not(:disabled) {
-  transform: scale(0.985);
+  transform: translateY(0) scale(0.975);
+}
+
+/* Progress fill, toast countdown & subtle chart hover tooltips */
+.df-progress-fill {
+  transition:
+    width 420ms var(--df-ease-out),
+    background-color var(--df-dur-theme) var(--df-ease-out);
+}
+
+@keyframes df-toast-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.df-toast-progress {
+  transform-origin: left center;
+  animation: df-toast-countdown 4000ms linear forwards;
+}
+
+.df-tooltip {
+  opacity: 0;
+  transform: translate(-50%, 4px);
+  pointer-events: none;
+  transition:
+    opacity var(--df-dur-fast) var(--df-ease-out),
+    transform var(--df-dur-fast) var(--df-ease-out);
+}
+
+.group:hover .df-tooltip,
+.group:focus-within .df-tooltip {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Theme-smooth semantic transitions on badges, status & callouts */
+.df-warn-box,
+.df-danger-box,
+.df-status-planned,
+.df-status-completed,
+.df-status-skipped,
+.df-prio-urgent,
+.df-prio-high,
+.df-prio-medium,
+.df-prio-low {
+  transition:
+    background-color var(--df-dur-theme) var(--df-ease-out),
+    border-color var(--df-dur-theme) var(--df-ease-out),
+    color var(--df-dur-theme) var(--df-ease-out);
 }
 
 .df-warn-box {

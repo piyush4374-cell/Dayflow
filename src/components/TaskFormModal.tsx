@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { Plus, Scissors, X } from 'lucide-react';
+import { Loader2, Plus, Scissors, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { formatDuration } from '../../shared/time';
 import type {
@@ -9,7 +9,9 @@ import type {
   Priority,
   StudyTask,
 } from '../../shared/types';
+import { MODAL_BACKDROP_VARIANTS, MODAL_PANEL_VARIANTS } from '../lib/motion';
 import { STUDY_CATEGORIES } from '../lib/theme';
+import { useModalA11y } from '../lib/useModalA11y';
 
 export type TaskModalState =
   | { mode: 'create' }
@@ -49,6 +51,7 @@ export function TaskFormModal({
   const [difficulty, setDifficulty] = useState<Difficulty>('Medium');
   const [allowSplit, setAllowSplit] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const dialogRef = useModalA11y(Boolean(modal), onClose);
 
   useEffect(() => {
     setError(null);
@@ -118,21 +121,30 @@ export function TaskFormModal({
     <AnimatePresence>
       {modal && (
         <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
+          variants={MODAL_BACKDROP_VARIANTS}
+          initial="initial"
+          animate="animate"
+          exit="exit"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) onClose();
+          }}
           className="df-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
         >
           <motion.div
-            initial={{ opacity: 0, y: 12, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.97 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-            className="df-modal-glass w-full max-w-lg rounded-2xl p-5"
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="task-modal-title"
+            tabIndex={-1}
+            variants={MODAL_PANEL_VARIANTS}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            className="df-modal-glass w-full max-w-lg rounded-2xl p-5 focus:outline-none"
           >
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
-                <h3 className="font-display text-base font-semibold text-df-ink">
+                <h3 id="task-modal-title" className="font-display text-base font-semibold text-df-ink">
                   {modal.mode === 'edit' ? 'Edit Task' : 'Add New Task'}
                 </h3>
                 <p className="text-xs text-df-muted">
@@ -368,9 +380,13 @@ export function TaskFormModal({
                 <button
                   type="submit"
                   disabled={isBusy}
-                  className="df-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-50"
+                  className="df-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-55"
                 >
-                  <Plus className="h-3.5 w-3.5" />
+                  {isBusy ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Plus className="h-3.5 w-3.5" />
+                  )}
                   <span>{modal.mode === 'edit' ? 'Save Task' : 'Create Task'}</span>
                 </button>
               </div>

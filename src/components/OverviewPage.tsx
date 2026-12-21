@@ -17,6 +17,7 @@ import {
   getWeekdayFromIso,
 } from '../../shared/time';
 import type { PlannerBootstrapState, ScheduledSession } from '../../shared/types';
+import { DF_EASE } from '../lib/motion';
 import { PRIORITY_DOTS, getCategoryStyle } from '../lib/theme';
 
 interface OverviewPageProps {
@@ -144,10 +145,10 @@ export function OverviewPage({
               <button
                 type="button"
                 onClick={onOpenSmartPlanner}
-                className="df-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold whitespace-nowrap"
+                className="df-btn-primary group inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold whitespace-nowrap"
               >
                 <span>Open Smart Planner</span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
+                <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </button>
 
               <button
@@ -196,7 +197,7 @@ export function OverviewPage({
                   strokeDasharray={ringCircumference}
                   initial={{ strokeDashoffset: ringCircumference }}
                   animate={{ strokeDashoffset: ringOffset }}
-                  transition={{ duration: 0.65, ease: 'easeOut' }}
+                  transition={{ duration: 0.6, ease: DF_EASE }}
                   className="df-accent-ring-glow"
                 />
               </svg>
@@ -288,11 +289,23 @@ export function OverviewPage({
               const skippedPct = Math.round((day.skippedMins / maxChartMins) * 100);
 
               return (
-                <div key={day.dateStr} className="flex flex-col items-center gap-2">
+                <div
+                  key={day.dateStr}
+                  tabIndex={0}
+                  aria-label={`${day.label}: ${formatDuration(day.totalMins)} planned, ${formatDuration(day.completedMins)} completed, ${formatDuration(day.capMins)} daily limit`}
+                  className="group relative flex flex-col items-center gap-2 rounded-lg focus-visible:outline-2"
+                >
+                  {/* Lightweight pure-CSS hover tooltip */}
+                  <div
+                    role="tooltip"
+                    className="df-tooltip df-modal-glass absolute -top-11 left-1/2 z-20 rounded-lg px-2 py-1 text-[10px] font-medium whitespace-nowrap text-df-ink tabular-nums"
+                  >
+                    {day.label}: {formatDuration(day.completedMins)} done · {formatDuration(day.capMins)} cap
+                  </div>
                   <span className="font-mono text-[10px] text-df-muted tabular-nums">
                     {day.totalMins > 0 ? formatDuration(day.totalMins) : '0m'}
                   </span>
-                  <div className="df-surface-inset relative flex h-28 w-full max-w-[44px] items-end overflow-hidden rounded-lg">
+                  <div className="df-surface-inset relative flex h-28 w-full max-w-[44px] items-end overflow-hidden rounded-lg transition-transform duration-200 group-hover:scale-[1.03]">
                     {/* Available capacity backdrop marker */}
                     {capHeightPct > 0 && (
                       <div
@@ -481,10 +494,10 @@ export function OverviewPage({
                     : 'h-2.5 w-2.5 rounded-full border-2 border-df-accent bg-df-deep df-accent-dot-glow';
 
                 const surfaceClass = isCompleted
-                  ? 'df-card-featured border-df-accent/28'
+                  ? 'df-card-featured df-card-lift border-df-accent/28'
                   : isSkipped
                     ? 'df-warn-box border-dashed opacity-85'
-                    : 'df-card df-card-hover';
+                    : 'df-card df-card-lift';
 
                 return (
                   <div key={s.id} className="flex items-stretch gap-4">
