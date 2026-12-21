@@ -6,6 +6,7 @@ import type {
   CreateFixedCommitmentInput,
   CreateStudyTaskInput,
   PlanningMode,
+  ThemePreferences,
   Weekday,
 } from '../shared/types';
 
@@ -23,11 +24,12 @@ export function createPlannerApp(db: PlannerDatabase, staticDir?: string) {
 
   app.patch('/api/preferences', (req, res) => {
     try {
-      const { planningDate, planningMode } = req.body as {
+      const { planningDate, planningMode, themePreferences } = req.body as {
         planningDate?: string;
         planningMode?: PlanningMode;
+        themePreferences?: Partial<ThemePreferences>;
       };
-      db.updatePreferences({ planningDate, planningMode });
+      db.updatePreferences({ planningDate, planningMode, themePreferences });
       res.json({ state: db.getBootstrapState() });
     } catch (error) {
       res.status(400).json({ error: (error as Error).message });

@@ -262,4 +262,54 @@ describe('DAYFLOW SQLite Persistence & API Integration', () => {
       db.close();
     }
   });
+
+  it('persists Ambient Theme Studio preferences across DB restarts and validates invalid theme inputs', async () => {
+    const dbPath = createTempDbPath();
+    let db1: PlannerDatabase | null = new PlannerDatabase(dbPath);
+    let db2: PlannerDatabase | null = null;
+
+    try {
+      const defaults = db1.getBootstrapState().themePreferences;
+      expect(defaults).toEqual({
+        themeId: 'emerald-galaxy',
+        glowIntensity: 'medium',
+        animationEnabled: true,
+        effectsEnabled: true,
+      });
+
+      const app = createPlannerApp(db1);
+      const patchRes = await dispatchToExpressApp(app, 'PATCH', '/api/preferences', {
+        themePreferences: {
+          themeId: 'aurora',
+          glowIntensity: 'high',
+          animationEnabled: false,
+          effectsEnabled: false,
+        },
+      });
+      expect(patchRes.status).toBe(200);
+
+      // Invalid theme ID / glow intensity fall back cleanly to current persisted values
+      await dispatchToExpressApp(app, 'PATCH', '/api/preferences', {
+        themePreferences: {
+          themeId: 'unknown-theme',
+          glowIntensity: 'extreme',
+        },
+      });
+
+      db1.close();
+      db1 = null;
+
+      db2 = new PlannerDatabase(dbPath);
+      const restored = db2.getBootstrapState().themePreferences;
+      expect(restored).toEqual({
+        themeId: 'aurora',
+        glowIntensity: 'high',
+        animationEnabled: false,
+        effectsEnabled: false,
+      });
+    } finally {
+      db1?.close();
+      db2?.close();
+    }
+  });
 });

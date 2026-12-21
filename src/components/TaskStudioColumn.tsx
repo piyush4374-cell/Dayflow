@@ -291,8 +291,8 @@ export function TaskStudioColumn({
             onClick={() => setActiveTab('tasks')}
             className={`flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${
               activeTab === 'tasks'
-                ? 'bg-[#39E58C] text-[#07110E] shadow-xs'
-                : 'text-[#91A69A] hover:bg-[#0B1712] hover:text-[#F0F7F2]'
+                ? 'df-pill-active'
+                : 'text-df-muted hover:bg-df-inset hover:text-df-ink'
             }`}
           >
             <Plus className="h-3.5 w-3.5" />
@@ -303,8 +303,8 @@ export function TaskStudioColumn({
             onClick={() => setActiveTab('availability')}
             className={`flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${
               activeTab === 'availability'
-                ? 'bg-[#39E58C] text-[#07110E] shadow-xs'
-                : 'text-[#91A69A] hover:bg-[#0B1712] hover:text-[#F0F7F2]'
+                ? 'df-pill-active'
+                : 'text-df-muted hover:bg-df-inset hover:text-df-ink'
             }`}
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
@@ -318,14 +318,14 @@ export function TaskStudioColumn({
           {/* Task Creation Form */}
           <section className="df-card rounded-2xl p-4">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="font-display text-sm font-semibold text-[#F0F7F2]">
+              <h2 className="font-display text-sm font-semibold text-df-ink">
                 {editingTaskId ? 'Edit Study Task' : 'New Study Task'}
               </h2>
               {editingTaskId && (
                 <button
                   type="button"
                   onClick={resetTaskForm}
-                  className="text-[11px] font-medium text-[#91A69A] hover:text-[#F0F7F2]"
+                  className="text-[11px] font-medium text-df-muted hover:text-df-ink"
                 >
                   Cancel edit
                 </button>
@@ -333,14 +333,14 @@ export function TaskStudioColumn({
             </div>
 
             {taskError && (
-              <div className="mb-3 rounded-xl border border-rose-400/25 bg-rose-500/12 px-3 py-2 text-xs text-rose-200">
+              <div className="mb-3 rounded-xl border df-danger-box px-3 py-2 text-xs text-[var(--df-danger-text)]">
                 {taskError}
               </div>
             )}
 
             <form onSubmit={handleTaskSubmit} className="space-y-3">
               <div>
-                <label htmlFor="task-title" className="mb-1 block text-xs font-medium text-[#91A69A]">
+                <label htmlFor="task-title" className="mb-1 block text-xs font-medium text-df-muted">
                   Task Title
                 </label>
                 <input
@@ -350,7 +350,7 @@ export function TaskStudioColumn({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g., Dynamic Programming Problem Set"
-                  className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-3 py-2 text-sm text-[#F0F7F2] placeholder:text-[#91A69A]/70 focus:border-[#39E58C] focus:bg-[#102019] focus:outline-none"
+                  className="w-full rounded-xl border border-df-line bg-df-inset px-3 py-2 text-sm text-df-ink placeholder:text-df-muted/70 focus:border-df-accent focus:bg-df-elevated focus:outline-none"
                 />
               </div>
 
@@ -358,7 +358,7 @@ export function TaskStudioColumn({
                 <div>
                   <label
                     htmlFor="task-category"
-                    className="mb-1 block text-xs font-medium text-[#91A69A]"
+                    className="mb-1 block text-xs font-medium text-df-muted"
                   >
                     Category
                   </label>
@@ -366,7 +366,7 @@ export function TaskStudioColumn({
                     id="task-category"
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-2.5 py-2 text-xs font-medium text-[#F0F7F2] focus:border-[#39E58C] focus:bg-[#102019] focus:outline-none"
+                    className="w-full rounded-xl border border-df-line bg-df-inset px-2.5 py-2 text-xs font-medium text-df-ink focus:border-df-accent focus:bg-df-elevated focus:outline-none"
                   >
                     {STUDY_CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
@@ -380,7 +380,7 @@ export function TaskStudioColumn({
                 <div>
                   <label
                     htmlFor="task-duration"
-                    className="mb-1 block text-xs font-medium text-[#91A69A]"
+                    className="mb-1 block text-xs font-medium text-df-muted"
                   >
                     Estimated Duration (min)
                   </label>
@@ -393,7 +393,7 @@ export function TaskStudioColumn({
                     required
                     value={estimatedMinutes}
                     onChange={(e) => setEstimatedMinutes(Number(e.target.value))}
-                    className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-2.5 py-2 text-xs font-medium text-[#F0F7F2] tabular-nums focus:border-[#39E58C] focus:bg-[#102019] focus:outline-none"
+                    className="w-full rounded-xl border border-df-line bg-df-inset px-2.5 py-2 text-xs font-medium text-df-ink tabular-nums focus:border-df-accent focus:bg-df-elevated focus:outline-none"
                   />
                 </div>
               </div>
@@ -404,7 +404,7 @@ export function TaskStudioColumn({
                   value={customCategory}
                   onChange={(e) => setCustomCategory(e.target.value)}
                   placeholder="Enter custom category name"
-                  className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-3 py-2 text-xs text-[#F0F7F2] focus:border-[#39E58C] focus:bg-[#102019] focus:outline-none"
+                  className="w-full rounded-xl border border-df-line bg-df-inset px-3 py-2 text-xs text-df-ink focus:border-df-accent focus:bg-df-elevated focus:outline-none"
                 />
               )}
 
@@ -417,8 +417,8 @@ export function TaskStudioColumn({
                     onClick={() => setEstimatedMinutes(mins)}
                     className={`rounded-lg border px-2 py-1 text-[11px] font-medium tabular-nums transition ${
                       estimatedMinutes === mins
-                        ? 'border-[#39E58C]/40 bg-[#39E58C]/12 text-[#8AF0BA]'
-                        : 'border-[rgba(110,220,160,0.12)] bg-[#0B1712] text-[#91A69A] hover:border-[rgba(110,220,160,0.24)]'
+                        ? 'border-df-accent/40 bg-df-accent/12 text-df-accent-text'
+                        : 'border-df-line bg-df-inset text-df-muted hover:border-df-line-soft'
                     }`}
                   >
                     {formatDuration(mins)}
@@ -430,7 +430,7 @@ export function TaskStudioColumn({
                 <div>
                   <label
                     htmlFor="task-priority"
-                    className="mb-1 block text-xs font-medium text-[#91A69A]"
+                    className="mb-1 block text-xs font-medium text-df-muted"
                   >
                     Priority
                   </label>
@@ -438,7 +438,7 @@ export function TaskStudioColumn({
                     id="task-priority"
                     value={priority}
                     onChange={(e) => setPriority(e.target.value as Priority)}
-                    className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-2.5 py-2 text-xs font-medium text-[#F0F7F2] focus:border-[#39E58C] focus:bg-[#102019] focus:outline-none"
+                    className="w-full rounded-xl border border-df-line bg-df-inset px-2.5 py-2 text-xs font-medium text-df-ink focus:border-df-accent focus:bg-df-elevated focus:outline-none"
                   >
                     {PRIORITIES.map((p) => (
                       <option key={p} value={p}>
@@ -451,7 +451,7 @@ export function TaskStudioColumn({
                 <div>
                   <label
                     htmlFor="task-deadline"
-                    className="mb-1 block text-xs font-medium text-[#91A69A]"
+                    className="mb-1 block text-xs font-medium text-df-muted"
                   >
                     Deadline
                   </label>
@@ -460,7 +460,7 @@ export function TaskStudioColumn({
                     type="date"
                     value={deadline}
                     onChange={(e) => setDeadline(e.target.value)}
-                    className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-2.5 py-2 text-xs text-[#F0F7F2] focus:border-[#39E58C] focus:bg-[#102019] focus:outline-none"
+                    className="w-full rounded-xl border border-df-line bg-df-inset px-2.5 py-2 text-xs text-df-ink focus:border-df-accent focus:bg-df-elevated focus:outline-none"
                   />
                 </div>
               </div>
@@ -469,7 +469,7 @@ export function TaskStudioColumn({
                 <div>
                   <label
                     htmlFor="task-preferred-time"
-                    className="mb-1 block text-xs font-medium text-[#91A69A]"
+                    className="mb-1 block text-xs font-medium text-df-muted"
                   >
                     Preferred Time
                   </label>
@@ -477,7 +477,7 @@ export function TaskStudioColumn({
                     id="task-preferred-time"
                     value={preferredTime}
                     onChange={(e) => setPreferredTime(e.target.value as PreferredTime)}
-                    className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-2.5 py-2 text-xs font-medium text-[#F0F7F2] focus:border-[#39E58C] focus:bg-[#102019] focus:outline-none"
+                    className="w-full rounded-xl border border-df-line bg-df-inset px-2.5 py-2 text-xs font-medium text-df-ink focus:border-df-accent focus:bg-df-elevated focus:outline-none"
                   >
                     {PREFERRED_TIMES.map((pt) => (
                       <option key={pt} value={pt}>
@@ -490,7 +490,7 @@ export function TaskStudioColumn({
                 <div>
                   <label
                     htmlFor="task-difficulty"
-                    className="mb-1 block text-xs font-medium text-[#91A69A]"
+                    className="mb-1 block text-xs font-medium text-df-muted"
                   >
                     Difficulty
                   </label>
@@ -498,7 +498,7 @@ export function TaskStudioColumn({
                     id="task-difficulty"
                     value={difficulty}
                     onChange={(e) => setDifficulty(e.target.value as Difficulty)}
-                    className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-2.5 py-2 text-xs font-medium text-[#F0F7F2] focus:border-[#39E58C] focus:bg-[#102019] focus:outline-none"
+                    className="w-full rounded-xl border border-df-line bg-df-inset px-2.5 py-2 text-xs font-medium text-df-ink focus:border-df-accent focus:bg-df-elevated focus:outline-none"
                   >
                     {DIFFICULTIES.map((d) => (
                       <option key={d} value={d}>
@@ -510,16 +510,16 @@ export function TaskStudioColumn({
               </div>
 
               {/* Splitting Toggle */}
-              <label className="flex cursor-pointer items-center justify-between rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-3 py-2">
-                <span className="flex items-center gap-2 text-xs font-medium text-[#C6D8CE]">
-                  <Scissors className="h-3.5 w-3.5 text-[#39E58C]" />
+              <label className="flex cursor-pointer items-center justify-between rounded-xl border border-df-line bg-df-inset px-3 py-2">
+                <span className="flex items-center gap-2 text-xs font-medium text-df-soft">
+                  <Scissors className="h-3.5 w-3.5 text-df-accent" />
                   <span>Allow splitting long tasks</span>
                 </span>
                 <input
                   type="checkbox"
                   checked={allowSplit}
                   onChange={(e) => setAllowSplit(e.target.checked)}
-                  className="h-4 w-4 rounded accent-[#39E58C]"
+                  className="h-4 w-4 rounded accent-[var(--df-accent)]"
                 />
               </label>
 
@@ -527,7 +527,7 @@ export function TaskStudioColumn({
               <button
                 type="button"
                 onClick={() => setShowAdvancedTaskFields((v) => !v)}
-                className="text-xs font-medium text-[#39E58C] hover:text-[#8AF0BA]"
+                className="text-xs font-medium text-df-accent hover:text-df-accent-text"
               >
                 {showAdvancedTaskFields
                   ? '− Hide description, fixed time & break options'
@@ -535,11 +535,11 @@ export function TaskStudioColumn({
               </button>
 
               {showAdvancedTaskFields && (
-                <div className="space-y-2.5 rounded-xl border border-[rgba(110,220,160,0.1)] bg-[#0B1712]/80 p-3">
+                <div className="space-y-2.5 rounded-xl border border-df-line bg-df-inset p-3">
                   <div>
                     <label
                       htmlFor="task-description"
-                      className="mb-1 block text-xs font-medium text-[#91A69A]"
+                      className="mb-1 block text-xs font-medium text-df-muted"
                     >
                       Description / Notes
                     </label>
@@ -549,7 +549,7 @@ export function TaskStudioColumn({
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
                       placeholder="Chapters, practice problems, or focus cues..."
-                      className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#102019] px-2.5 py-1.5 text-xs text-[#F0F7F2] focus:border-[#39E58C] focus:outline-none"
+                      className="w-full rounded-xl border border-df-line bg-df-elevated px-2.5 py-1.5 text-xs text-df-ink focus:border-df-accent focus:outline-none"
                     />
                   </div>
 
@@ -557,7 +557,7 @@ export function TaskStudioColumn({
                     <div>
                       <label
                         htmlFor="task-fixed-start"
-                        className="mb-1 block text-[11px] font-medium text-[#91A69A]"
+                        className="mb-1 block text-[11px] font-medium text-df-muted"
                       >
                         Optional Fixed Start
                       </label>
@@ -566,13 +566,13 @@ export function TaskStudioColumn({
                         type="time"
                         value={fixedStartTime}
                         onChange={(e) => setFixedStartTime(e.target.value)}
-                        className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#102019] px-2 py-1.5 text-xs text-[#F0F7F2] focus:border-[#39E58C] focus:outline-none"
+                        className="w-full rounded-xl border border-df-line bg-df-elevated px-2 py-1.5 text-xs text-df-ink focus:border-df-accent focus:outline-none"
                       />
                     </div>
                     <div>
                       <label
                         htmlFor="task-fixed-date"
-                        className="mb-1 block text-[11px] font-medium text-[#91A69A]"
+                        className="mb-1 block text-[11px] font-medium text-df-muted"
                       >
                         Fixed Date (optional)
                       </label>
@@ -582,7 +582,7 @@ export function TaskStudioColumn({
                         disabled={!fixedStartTime}
                         value={fixedDate}
                         onChange={(e) => setFixedDate(e.target.value)}
-                        className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#102019] px-2 py-1.5 text-xs text-[#F0F7F2] focus:border-[#39E58C] focus:outline-none disabled:opacity-50"
+                        className="w-full rounded-xl border border-df-line bg-df-elevated px-2 py-1.5 text-xs text-df-ink focus:border-df-accent focus:outline-none disabled:opacity-50"
                       />
                     </div>
                   </div>
@@ -590,7 +590,7 @@ export function TaskStudioColumn({
                   <div>
                     <label
                       htmlFor="task-break"
-                      className="mb-1 block text-[11px] font-medium text-[#91A69A]"
+                      className="mb-1 block text-[11px] font-medium text-df-muted"
                     >
                       Break Duration Preference (min, optional)
                     </label>
@@ -602,7 +602,7 @@ export function TaskStudioColumn({
                       value={breakDuration}
                       onChange={(e) => setBreakDuration(e.target.value)}
                       placeholder="Uses weekday default if blank"
-                      className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#102019] px-2.5 py-1.5 text-xs text-[#F0F7F2] focus:border-[#39E58C] focus:outline-none"
+                      className="w-full rounded-xl border border-df-line bg-df-elevated px-2.5 py-1.5 text-xs text-df-ink focus:border-df-accent focus:outline-none"
                     />
                   </div>
                 </div>
@@ -611,7 +611,7 @@ export function TaskStudioColumn({
               <button
                 type="submit"
                 disabled={isBusy}
-                className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#39E58C] px-4 py-2.5 text-xs font-semibold text-[#07110E] transition hover:bg-[#55EDA0] disabled:opacity-60"
+                className="df-btn-primary flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold disabled:opacity-60"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>{editingTaskId ? 'Update Study Task' : 'Add Task to Queue'}</span>
@@ -623,10 +623,10 @@ export function TaskStudioColumn({
           <section className="df-card rounded-2xl p-4">
             <div className="mb-3 flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <h2 className="font-display text-sm font-semibold text-[#F0F7F2]">
+                <h2 className="font-display text-sm font-semibold text-df-ink">
                   Task Queue
                 </h2>
-                <p className="text-[11px] text-[#91A69A]">
+                <p className="text-[11px] text-df-muted">
                   Add multiple tasks, then generate your timetable
                 </p>
               </div>
@@ -635,7 +635,7 @@ export function TaskStudioColumn({
                   type="button"
                   disabled={isBusy}
                   onClick={onLoadSampleData}
-                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-[#39E58C]/25 bg-[#39E58C]/12 px-2.5 py-1.5 text-[11px] font-medium text-[#39E58C] hover:bg-[#39E58C]/20"
+                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-df-accent/25 bg-df-accent/12 px-2.5 py-1.5 text-[11px] font-medium text-df-accent hover:bg-df-accent/20"
                 >
                   <Sparkles className="h-3 w-3 shrink-0" />
                   <span>Load Sample</span>
@@ -644,9 +644,9 @@ export function TaskStudioColumn({
             </div>
 
             {tasks.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[rgba(110,220,160,0.16)] bg-[#0B1712] px-4 py-6 text-center">
-                <p className="text-xs font-medium text-[#91A69A]">No study tasks queued yet</p>
-                <p className="mt-1 text-[11px] text-[#91A69A]/85">
+              <div className="rounded-xl border border-dashed border-df-line bg-df-inset px-4 py-6 text-center">
+                <p className="text-xs font-medium text-df-muted">No study tasks queued yet</p>
+                <p className="mt-1 text-[11px] text-df-muted/85">
                   Create tasks above or load a sample study week to preview DAYFLOW.
                 </p>
               </div>
@@ -662,7 +662,7 @@ export function TaskStudioColumn({
                         initial={{ opacity: 0, y: 6 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.96 }}
-                        className="group rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712]/70 p-3 transition hover:border-[rgba(110,220,160,0.22)] hover:bg-[#152920]"
+                        className="group rounded-xl border border-df-line bg-df-inset p-3 transition hover:border-df-line-soft hover:bg-df-elevated"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0 flex-1">
@@ -670,12 +670,12 @@ export function TaskStudioColumn({
                               <span
                                 className={`h-2 w-2 shrink-0 rounded-full ${catStyle.accentBar}`}
                               />
-                              <p className="truncate text-xs font-semibold text-[#F0F7F2]">
+                              <p className="truncate text-xs font-semibold text-df-ink">
                                 {task.title}
                               </p>
                             </div>
                             {task.description && (
-                              <p className="mt-0.5 line-clamp-1 text-[11px] text-[#91A69A]">
+                              <p className="mt-0.5 line-clamp-1 text-[11px] text-df-muted">
                                 {task.description}
                               </p>
                             )}
@@ -685,7 +685,7 @@ export function TaskStudioColumn({
                               type="button"
                               aria-label={`Edit ${task.title}`}
                               onClick={() => handleEditTaskClick(task)}
-                              className="rounded-lg p-1 text-[#91A69A] hover:bg-[#152920] hover:text-[#F0F7F2]"
+                              className="rounded-lg p-1 text-df-muted hover:bg-df-elevated hover:text-df-ink"
                             >
                               <Edit3 className="h-3.5 w-3.5" />
                             </button>
@@ -693,7 +693,7 @@ export function TaskStudioColumn({
                               type="button"
                               aria-label={`Delete ${task.title}`}
                               onClick={() => onDeleteTask(task.id)}
-                              className="rounded-lg p-1 text-[#91A69A] hover:bg-rose-500/150/12 hover:text-rose-300"
+                              className="rounded-lg p-1 text-df-muted hover:bg-[var(--df-danger-bg)] hover:text-[var(--df-danger-text)]"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -714,26 +714,26 @@ export function TaskStudioColumn({
                           >
                             {task.category}
                           </span>
-                          <span className="inline-flex items-center gap-0.5 rounded-md bg-[#102019] px-1.5 py-0.5 font-medium text-[#C6D8CE] tabular-nums ring-1 ring-[rgba(110,220,160,0.14)]">
-                            <Clock className="h-2.5 w-2.5 text-[#39E58C]" />
+                          <span className="inline-flex items-center gap-0.5 rounded-md bg-df-elevated px-1.5 py-0.5 font-medium text-df-soft tabular-nums ring-1 ring-df-line">
+                            <Clock className="h-2.5 w-2.5 text-df-accent" />
                             {formatDuration(task.estimatedMinutes)}
                           </span>
-                          <span className="rounded-md bg-[#102019] px-1.5 py-0.5 text-[#91A69A] ring-1 ring-[rgba(110,220,160,0.14)]">
+                          <span className="rounded-md bg-df-elevated px-1.5 py-0.5 text-df-muted ring-1 ring-df-line">
                             {task.preferredTime}
                           </span>
                           {task.deadline && (
-                            <span className="rounded-md bg-[#102019] px-1.5 py-0.5 text-[#91A69A] tabular-nums ring-1 ring-[rgba(110,220,160,0.14)]">
+                            <span className="rounded-md bg-df-elevated px-1.5 py-0.5 text-df-muted tabular-nums ring-1 ring-df-line">
                               Due {task.deadline}
                             </span>
                           )}
                           {task.fixedStartTime && (
-                            <span className="inline-flex items-center gap-0.5 rounded-md bg-[#152920] px-1.5 py-0.5 font-medium text-[#C6D8CE]">
+                            <span className="inline-flex items-center gap-0.5 rounded-md bg-df-elevated px-1.5 py-0.5 font-medium text-df-soft">
                               <Lock className="h-2.5 w-2.5" />
                               {formatTimeDisplay(task.fixedStartTime)}
                             </span>
                           )}
                           {task.allowSplit && (
-                            <span className="rounded-md bg-[#39E58C]/12 px-1.5 py-0.5 text-[#39E58C]">
+                            <span className="rounded-md bg-df-accent/12 px-1.5 py-0.5 text-df-accent">
                               Splittable
                             </span>
                           )}
@@ -751,16 +751,16 @@ export function TaskStudioColumn({
           {/* Availability Settings */}
           <section className="df-card rounded-2xl p-4">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="font-display text-sm font-semibold text-[#F0F7F2]">
+              <h2 className="font-display text-sm font-semibold text-df-ink">
                 Availability & Weekday Rules
               </h2>
-              <CalendarClock className="h-4 w-4 text-[#39E58C]" />
+              <CalendarClock className="h-4 w-4 text-df-accent" />
             </div>
 
             <div className="mb-3">
               <label
                 htmlFor="avail-planning-date"
-                className="mb-1 block text-xs font-medium text-[#91A69A]"
+                className="mb-1 block text-xs font-medium text-df-muted"
               >
                 Planning Date
               </label>
@@ -771,13 +771,13 @@ export function TaskStudioColumn({
                 onChange={(e) => {
                   if (e.target.value) onChangePlanningDate(e.target.value);
                 }}
-                className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-3 py-2 text-xs font-medium text-[#F0F7F2] focus:border-[#39E58C] focus:bg-[#102019] focus:outline-none"
+                className="w-full rounded-xl border border-df-line bg-df-inset px-3 py-2 text-xs font-medium text-df-ink focus:border-df-accent focus:bg-df-elevated focus:outline-none"
               />
             </div>
 
             {/* Individual Weekday Pills */}
             <div className="mb-3">
-              <span className="mb-1.5 block text-xs font-medium text-[#91A69A]">
+              <span className="mb-1.5 block text-xs font-medium text-df-muted">
                 Configure Individual Weekday
               </span>
               <div className="grid grid-cols-7 gap-1">
@@ -791,10 +791,10 @@ export function TaskStudioColumn({
                       onClick={() => setSelectedWeekday(wd)}
                       className={`rounded-lg py-1.5 text-[11px] font-semibold transition ${
                         active
-                          ? 'bg-[#39E58C] text-[#07110E] shadow-xs'
+                          ? 'df-pill-active'
                           : setting?.enabled
-                            ? 'border border-[rgba(110,220,160,0.12)] bg-[#0B1712] text-[#C6D8CE] hover:border-[#39E58C]/40'
-                            : 'border border-dashed border-[rgba(110,220,160,0.16)] bg-[#0B1712] text-[#91A69A]/70'
+                            ? 'border border-df-line bg-df-inset text-df-soft hover:border-df-accent/40'
+                            : 'border border-dashed border-df-line bg-df-inset text-df-muted/70'
                       }`}
                     >
                       {WEEKDAY_SHORT[wd]}
@@ -805,15 +805,15 @@ export function TaskStudioColumn({
             </div>
 
             <form onSubmit={handleSaveWeekdayAvailability} className="space-y-3">
-              <div className="flex items-center justify-between rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-3 py-2">
-                <span className="text-xs font-medium text-[#F0F7F2]">
+              <div className="flex items-center justify-between rounded-xl border border-df-line bg-df-inset px-3 py-2">
+                <span className="text-xs font-medium text-df-ink">
                   {WEEKDAY_NAMES[selectedWeekday]} Study Enabled
                 </span>
                 <input
                   type="checkbox"
                   checked={dayEnabled}
                   onChange={(e) => setDayEnabled(e.target.checked)}
-                  className="h-4 w-4 rounded accent-[#39E58C]"
+                  className="h-4 w-4 rounded accent-[var(--df-accent)]"
                 />
               </div>
 
@@ -821,7 +821,7 @@ export function TaskStudioColumn({
                 <div>
                   <label
                     htmlFor="avail-start"
-                    className="mb-1 block text-xs font-medium text-[#91A69A]"
+                    className="mb-1 block text-xs font-medium text-df-muted"
                   >
                     Available Start
                   </label>
@@ -830,13 +830,13 @@ export function TaskStudioColumn({
                     type="time"
                     value={dayStartTime}
                     onChange={(e) => setDayStartTime(e.target.value)}
-                    className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-2.5 py-1.5 text-xs text-[#F0F7F2] focus:border-[#39E58C] focus:bg-[#102019] focus:outline-none"
+                    className="w-full rounded-xl border border-df-line bg-df-inset px-2.5 py-1.5 text-xs text-df-ink focus:border-df-accent focus:bg-df-elevated focus:outline-none"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="avail-end"
-                    className="mb-1 block text-xs font-medium text-[#91A69A]"
+                    className="mb-1 block text-xs font-medium text-df-muted"
                   >
                     Available End
                   </label>
@@ -845,7 +845,7 @@ export function TaskStudioColumn({
                     type="time"
                     value={dayEndTime}
                     onChange={(e) => setDayEndTime(e.target.value)}
-                    className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-2.5 py-1.5 text-xs text-[#F0F7F2] focus:border-[#39E58C] focus:bg-[#102019] focus:outline-none"
+                    className="w-full rounded-xl border border-df-line bg-df-inset px-2.5 py-1.5 text-xs text-df-ink focus:border-df-accent focus:bg-df-elevated focus:outline-none"
                   />
                 </div>
               </div>
@@ -854,7 +854,7 @@ export function TaskStudioColumn({
                 <div>
                   <label
                     htmlFor="avail-limit"
-                    className="mb-1 block text-xs font-medium text-[#91A69A]"
+                    className="mb-1 block text-xs font-medium text-df-muted"
                   >
                     Max Daily Hours ({dayLimit}m)
                   </label>
@@ -866,13 +866,13 @@ export function TaskStudioColumn({
                     step={0.5}
                     value={Number((dayLimit / 60).toFixed(2))}
                     onChange={(e) => setDayLimit(Math.max(0, Math.round(Number(e.target.value) * 60)))}
-                    className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-2.5 py-1.5 text-xs text-[#F0F7F2] tabular-nums focus:border-[#39E58C] focus:bg-[#102019] focus:outline-none"
+                    className="w-full rounded-xl border border-df-line bg-df-inset px-2.5 py-1.5 text-xs text-df-ink tabular-nums focus:border-df-accent focus:bg-df-elevated focus:outline-none"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="avail-break"
-                    className="mb-1 block text-xs font-medium text-[#91A69A]"
+                    className="mb-1 block text-xs font-medium text-df-muted"
                   >
                     Preferred Break (min)
                   </label>
@@ -884,13 +884,13 @@ export function TaskStudioColumn({
                     step={5}
                     value={dayBreak}
                     onChange={(e) => setDayBreak(Number(e.target.value))}
-                    className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-2.5 py-1.5 text-xs text-[#F0F7F2] tabular-nums focus:border-[#39E58C] focus:bg-[#102019] focus:outline-none"
+                    className="w-full rounded-xl border border-df-line bg-df-inset px-2.5 py-1.5 text-xs text-df-ink tabular-nums focus:border-df-accent focus:bg-df-elevated focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <span className="mb-1.5 block text-xs font-medium text-[#91A69A]">
+                <span className="mb-1.5 block text-xs font-medium text-df-muted">
                   Preferred Study Periods
                 </span>
                 <div className="flex gap-1.5">
@@ -903,8 +903,8 @@ export function TaskStudioColumn({
                         onClick={() => handleTogglePeriod(period)}
                         className={`flex-1 rounded-xl border px-2 py-1.5 text-[11px] font-medium transition ${
                           selected
-                            ? 'border-[#39E58C]/40 bg-[#39E58C]/12 text-[#8AF0BA]'
-                            : 'border-[rgba(110,220,160,0.12)] bg-[#0B1712] text-[#91A69A]'
+                            ? 'border-df-accent/40 bg-df-accent/12 text-df-accent-text'
+                            : 'border-df-line bg-df-inset text-df-muted'
                         }`}
                       >
                         {period}
@@ -918,8 +918,8 @@ export function TaskStudioColumn({
                 <p
                   className={`text-[11px] font-medium ${
                     availabilityMessage.kind === 'error'
-                      ? 'text-rose-300'
-                      : 'text-[#39E58C]'
+                      ? 'text-[var(--df-danger-text)]'
+                      : 'text-df-accent'
                   }`}
                 >
                   {availabilityMessage.text}
@@ -930,7 +930,7 @@ export function TaskStudioColumn({
                 <button
                   type="submit"
                   disabled={isBusy}
-                  className="flex-1 rounded-xl bg-[#39E58C] px-3 py-2 text-xs font-semibold text-[#07110E] transition hover:bg-[#55EDA0] disabled:opacity-50"
+                  className="df-btn-primary flex-1 rounded-xl px-3 py-2 text-xs font-semibold disabled:opacity-50"
                 >
                   Save {WEEKDAY_SHORT[selectedWeekday]}
                 </button>
@@ -939,7 +939,7 @@ export function TaskStudioColumn({
                   disabled={isBusy}
                   onClick={handleCopyToAllWeekdays}
                   title="Copy these rules to all 7 days"
-                  className="inline-flex items-center gap-1 rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-3 py-2 text-xs font-medium text-[#C6D8CE] hover:bg-[#152920]"
+                  className="inline-flex items-center gap-1 rounded-xl border border-df-line bg-df-inset px-3 py-2 text-xs font-medium text-df-soft hover:bg-df-elevated"
                 >
                   <Copy className="h-3.5 w-3.5" />
                   <span>All Days</span>
@@ -952,18 +952,18 @@ export function TaskStudioColumn({
           <section className="df-card rounded-2xl p-4">
             <div className="mb-3 flex items-center justify-between">
               <div>
-                <h2 className="font-display text-sm font-semibold text-[#F0F7F2]">
+                <h2 className="font-display text-sm font-semibold text-df-ink">
                   Fixed Commitments
                 </h2>
-                <p className="text-[11px] text-[#91A69A]">
+                <p className="text-[11px] text-df-muted">
                   Classes, labs, or blocked time respected by the scheduler
                 </p>
               </div>
-              <Lock className="h-4 w-4 text-[#91A69A]" />
+              <Lock className="h-4 w-4 text-df-muted" />
             </div>
 
             {commitError && (
-              <div className="mb-2.5 rounded-xl border border-rose-400/25 bg-rose-500/12 px-3 py-2 text-xs text-rose-200">
+              <div className="mb-2.5 rounded-xl border df-danger-box px-3 py-2 text-xs text-[var(--df-danger-text)]">
                 {commitError}
               </div>
             )}
@@ -976,13 +976,13 @@ export function TaskStudioColumn({
                   value={commitTitle}
                   onChange={(e) => setCommitTitle(e.target.value)}
                   placeholder="e.g., Linear Algebra Lecture"
-                  className="col-span-2 rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-3 py-2 text-xs text-[#F0F7F2] focus:border-[#39E58C] focus:bg-[#102019] focus:outline-none"
+                  className="col-span-2 rounded-xl border border-df-line bg-df-inset px-3 py-2 text-xs text-df-ink focus:border-df-accent focus:bg-df-elevated focus:outline-none"
                 />
                 <select
                   aria-label="Commitment category"
                   value={commitCategory}
                   onChange={(e) => setCommitCategory(e.target.value)}
-                  className="rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-2 py-2 text-xs text-[#F0F7F2] focus:border-[#39E58C] focus:outline-none"
+                  className="rounded-xl border border-df-line bg-df-inset px-2 py-2 text-xs text-df-ink focus:border-df-accent focus:outline-none"
                 >
                   <option value="Class / Commitment">Class</option>
                   <option value="Lab">Lab</option>
@@ -995,7 +995,7 @@ export function TaskStudioColumn({
                 <select
                   value={commitMode}
                   onChange={(e) => setCommitMode(e.target.value as 'date' | 'weekday')}
-                  className="rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-2.5 py-1.5 text-xs text-[#F0F7F2] focus:border-[#39E58C] focus:outline-none"
+                  className="rounded-xl border border-df-line bg-df-inset px-2.5 py-1.5 text-xs text-df-ink focus:border-df-accent focus:outline-none"
                 >
                   <option value="date">Specific Date</option>
                   <option value="weekday">Recurring Weekday</option>
@@ -1006,13 +1006,13 @@ export function TaskStudioColumn({
                     type="date"
                     value={commitDate}
                     onChange={(e) => setCommitDate(e.target.value)}
-                    className="rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-2.5 py-1.5 text-xs text-[#F0F7F2] focus:border-[#39E58C] focus:outline-none"
+                    className="rounded-xl border border-df-line bg-df-inset px-2.5 py-1.5 text-xs text-df-ink focus:border-df-accent focus:outline-none"
                   />
                 ) : (
                   <select
                     value={commitWeekday}
                     onChange={(e) => setCommitWeekday(Number(e.target.value) as Weekday)}
-                    className="rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-2.5 py-1.5 text-xs text-[#F0F7F2] focus:border-[#39E58C] focus:outline-none"
+                    className="rounded-xl border border-df-line bg-df-inset px-2.5 py-1.5 text-xs text-df-ink focus:border-df-accent focus:outline-none"
                   >
                     {ORDERED_WEEKDAYS.map((wd) => (
                       <option key={wd} value={wd}>
@@ -1030,7 +1030,7 @@ export function TaskStudioColumn({
                   value={commitStart}
                   onChange={(e) => setCommitStart(e.target.value)}
                   aria-label="Commitment start time"
-                  className="rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-2.5 py-1.5 text-xs text-[#F0F7F2] focus:border-[#39E58C] focus:outline-none"
+                  className="rounded-xl border border-df-line bg-df-inset px-2.5 py-1.5 text-xs text-df-ink focus:border-df-accent focus:outline-none"
                 />
                 <input
                   type="time"
@@ -1038,14 +1038,14 @@ export function TaskStudioColumn({
                   value={commitEnd}
                   onChange={(e) => setCommitEnd(e.target.value)}
                   aria-label="Commitment end time"
-                  className="rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-2.5 py-1.5 text-xs text-[#F0F7F2] focus:border-[#39E58C] focus:outline-none"
+                  className="rounded-xl border border-df-line bg-df-inset px-2.5 py-1.5 text-xs text-df-ink focus:border-df-accent focus:outline-none"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={isBusy}
-                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#17191C] bg-[#39E58C] px-3 py-2 text-xs font-semibold text-[#07110E] transition hover:bg-[#55EDA0]"
+                className="df-btn-primary flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Add Commitment</span>
@@ -1057,11 +1057,11 @@ export function TaskStudioColumn({
                 {commitments.map((c) => (
                   <div
                     key={c.id}
-                    className="flex items-center justify-between rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-3 py-2 text-xs"
+                    className="flex items-center justify-between rounded-xl border border-df-line bg-df-inset px-3 py-2 text-xs"
                   >
                     <div className="min-w-0">
-                      <p className="truncate font-medium text-[#F0F7F2]">{c.title}</p>
-                      <p className="text-[11px] text-[#91A69A] tabular-nums">
+                      <p className="truncate font-medium text-df-ink">{c.title}</p>
+                      <p className="text-[11px] text-df-muted tabular-nums">
                         {c.date ? c.date : `Every ${WEEKDAY_SHORT[c.weekday!]}`} ·{' '}
                         {formatTimeDisplay(c.startTime)} – {formatTimeDisplay(c.endTime)}
                       </p>
@@ -1070,7 +1070,7 @@ export function TaskStudioColumn({
                       type="button"
                       aria-label={`Remove ${c.title}`}
                       onClick={() => onDeleteCommitment(c.id)}
-                      className="rounded-lg p-1 text-[#91A69A] hover:bg-rose-500/150/12 hover:text-rose-300"
+                      className="rounded-lg p-1 text-df-muted hover:bg-[var(--df-danger-bg)] hover:text-[var(--df-danger-text)]"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

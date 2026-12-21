@@ -121,21 +121,21 @@ export function TaskFormModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[3px]"
+          className="df-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
         >
           <motion.div
             initial={{ opacity: 0, y: 12, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.97 }}
             transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-            className="w-full max-w-lg rounded-2xl border border-[rgba(110,220,160,0.14)] bg-[#102019] p-5 shadow-[0_24px_60px_-16px_rgba(20,23,26,0.28)]"
+            className="df-modal-glass w-full max-w-lg rounded-2xl p-5"
           >
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
-                <h3 className="font-display text-base font-semibold text-[#F0F7F2]">
+                <h3 className="font-display text-base font-semibold text-df-ink">
                   {modal.mode === 'edit' ? 'Edit Task' : 'Add New Task'}
                 </h3>
-                <p className="text-xs text-[#91A69A]">
+                <p className="text-xs text-df-muted">
                   Saved directly to the shared DAYFLOW task database used by Overview &amp; Smart
                   Planner
                 </p>
@@ -144,14 +144,14 @@ export function TaskFormModal({
                 type="button"
                 aria-label="Close task modal"
                 onClick={onClose}
-                className="rounded-lg p-1 text-[#91A69A] transition hover:bg-[#0B1712] hover:text-[#F0F7F2]"
+                className="rounded-lg p-1 text-df-muted transition hover:bg-df-inset hover:text-df-ink"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             {error && (
-              <div className="mb-3 rounded-xl border border-rose-400/25 bg-rose-500/12 px-3 py-2 text-xs text-rose-200">
+              <div className="mb-3 rounded-xl border df-danger-box px-3 py-2 text-xs text-[var(--df-danger-text)]">
                 {error}
               </div>
             )}
@@ -160,7 +160,7 @@ export function TaskFormModal({
               <div>
                 <label
                   htmlFor="myday-task-title"
-                  className="mb-1 block text-xs font-medium text-[#91A69A]"
+                  className="mb-1 block text-xs font-medium text-df-muted"
                 >
                   Task Name
                 </label>
@@ -171,7 +171,7 @@ export function TaskFormModal({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g., Operating Systems Chapter 4 Summary"
-                  className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-3 py-2 text-sm text-[#F0F7F2] focus:border-[#39E58C] focus:bg-[#102019] focus:outline-none"
+                  className="w-full rounded-xl border border-df-line bg-df-inset px-3 py-2 text-sm text-df-ink focus:border-df-accent focus:bg-df-elevated focus:outline-none"
                 />
               </div>
 
@@ -179,7 +179,7 @@ export function TaskFormModal({
                 <div>
                   <label
                     htmlFor="myday-task-category"
-                    className="mb-1 block text-xs font-medium text-[#91A69A]"
+                    className="mb-1 block text-xs font-medium text-df-muted"
                   >
                     Subject / Category
                   </label>
@@ -187,7 +187,7 @@ export function TaskFormModal({
                     id="myday-task-category"
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-2.5 py-2 text-xs font-medium text-[#F0F7F2] focus:border-[#39E58C] focus:bg-[#102019] focus:outline-none"
+                    className="w-full rounded-xl border border-df-line bg-df-inset px-2.5 py-2 text-xs font-medium text-df-ink focus:border-df-accent focus:bg-df-elevated focus:outline-none"
                   >
                     {STUDY_CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
@@ -201,7 +201,7 @@ export function TaskFormModal({
                 <div>
                   <label
                     htmlFor="myday-task-duration"
-                    className="mb-1 block text-xs font-medium text-[#91A69A]"
+                    className="mb-1 block text-xs font-medium text-df-muted"
                   >
                     Duration (min)
                   </label>
@@ -214,7 +214,7 @@ export function TaskFormModal({
                     required
                     value={estimatedMinutes}
                     onChange={(e) => setEstimatedMinutes(Number(e.target.value))}
-                    className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-2.5 py-2 text-xs font-medium text-[#F0F7F2] tabular-nums focus:border-[#39E58C] focus:bg-[#102019] focus:outline-none"
+                    className="w-full rounded-xl border border-df-line bg-df-inset px-2.5 py-2 text-xs font-medium text-df-ink tabular-nums focus:border-df-accent focus:bg-df-elevated focus:outline-none"
                   />
                 </div>
               </div>
@@ -225,7 +225,7 @@ export function TaskFormModal({
                   value={customCategory}
                   onChange={(e) => setCustomCategory(e.target.value)}
                   placeholder="Enter custom category name"
-                  className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-3 py-2 text-xs text-[#F0F7F2] focus:border-[#39E58C] focus:bg-[#102019] focus:outline-none"
+                  className="w-full rounded-xl border border-df-line bg-df-inset px-3 py-2 text-xs text-df-ink focus:border-df-accent focus:bg-df-elevated focus:outline-none"
                 />
               )}
 
@@ -237,8 +237,8 @@ export function TaskFormModal({
                     onClick={() => setEstimatedMinutes(mins)}
                     className={`rounded-lg border px-2 py-1 text-[11px] font-medium tabular-nums transition ${
                       estimatedMinutes === mins
-                        ? 'border-[#39E58C]/40 bg-[#39E58C]/12 text-[#8AF0BA]'
-                        : 'border-[rgba(110,220,160,0.12)] bg-[#0B1712] text-[#91A69A] hover:border-[rgba(110,220,160,0.24)]'
+                        ? 'border-df-accent/40 bg-df-accent/12 text-df-accent-text'
+                        : 'border-df-line bg-df-inset text-df-muted hover:border-df-line-soft'
                     }`}
                   >
                     {formatDuration(mins)}
@@ -250,7 +250,7 @@ export function TaskFormModal({
                 <div>
                   <label
                     htmlFor="myday-task-priority"
-                    className="mb-1 block text-xs font-medium text-[#91A69A]"
+                    className="mb-1 block text-xs font-medium text-df-muted"
                   >
                     Priority
                   </label>
@@ -258,7 +258,7 @@ export function TaskFormModal({
                     id="myday-task-priority"
                     value={priority}
                     onChange={(e) => setPriority(e.target.value as Priority)}
-                    className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-2.5 py-2 text-xs font-medium text-[#F0F7F2] focus:border-[#39E58C] focus:bg-[#102019] focus:outline-none"
+                    className="w-full rounded-xl border border-df-line bg-df-inset px-2.5 py-2 text-xs font-medium text-df-ink focus:border-df-accent focus:bg-df-elevated focus:outline-none"
                   >
                     {PRIORITIES.map((p) => (
                       <option key={p} value={p}>
@@ -270,7 +270,7 @@ export function TaskFormModal({
                 <div>
                   <label
                     htmlFor="myday-task-deadline"
-                    className="mb-1 block text-xs font-medium text-[#91A69A]"
+                    className="mb-1 block text-xs font-medium text-df-muted"
                   >
                     Deadline
                   </label>
@@ -279,7 +279,7 @@ export function TaskFormModal({
                     type="date"
                     value={deadline}
                     onChange={(e) => setDeadline(e.target.value)}
-                    className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-2.5 py-2 text-xs text-[#F0F7F2] focus:border-[#39E58C] focus:bg-[#102019] focus:outline-none"
+                    className="w-full rounded-xl border border-df-line bg-df-inset px-2.5 py-2 text-xs text-df-ink focus:border-df-accent focus:bg-df-elevated focus:outline-none"
                   />
                 </div>
               </div>
@@ -288,7 +288,7 @@ export function TaskFormModal({
                 <div>
                   <label
                     htmlFor="myday-task-preferred"
-                    className="mb-1 block text-xs font-medium text-[#91A69A]"
+                    className="mb-1 block text-xs font-medium text-df-muted"
                   >
                     Preferred Time
                   </label>
@@ -296,7 +296,7 @@ export function TaskFormModal({
                     id="myday-task-preferred"
                     value={preferredTime}
                     onChange={(e) => setPreferredTime(e.target.value as PreferredTime)}
-                    className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-2.5 py-2 text-xs font-medium text-[#F0F7F2] focus:border-[#39E58C] focus:bg-[#102019] focus:outline-none"
+                    className="w-full rounded-xl border border-df-line bg-df-inset px-2.5 py-2 text-xs font-medium text-df-ink focus:border-df-accent focus:bg-df-elevated focus:outline-none"
                   >
                     {PREFERRED_TIMES.map((pt) => (
                       <option key={pt} value={pt}>
@@ -308,7 +308,7 @@ export function TaskFormModal({
                 <div>
                   <label
                     htmlFor="myday-task-difficulty"
-                    className="mb-1 block text-xs font-medium text-[#91A69A]"
+                    className="mb-1 block text-xs font-medium text-df-muted"
                   >
                     Difficulty
                   </label>
@@ -316,7 +316,7 @@ export function TaskFormModal({
                     id="myday-task-difficulty"
                     value={difficulty}
                     onChange={(e) => setDifficulty(e.target.value as Difficulty)}
-                    className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-2.5 py-2 text-xs font-medium text-[#F0F7F2] focus:border-[#39E58C] focus:bg-[#102019] focus:outline-none"
+                    className="w-full rounded-xl border border-df-line bg-df-inset px-2.5 py-2 text-xs font-medium text-df-ink focus:border-df-accent focus:bg-df-elevated focus:outline-none"
                   >
                     {DIFFICULTIES.map((d) => (
                       <option key={d} value={d}>
@@ -330,7 +330,7 @@ export function TaskFormModal({
               <div>
                 <label
                   htmlFor="myday-task-notes"
-                  className="mb-1 block text-xs font-medium text-[#91A69A]"
+                  className="mb-1 block text-xs font-medium text-df-muted"
                 >
                   Notes (optional)
                 </label>
@@ -340,20 +340,20 @@ export function TaskFormModal({
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Key objectives or study materials..."
-                  className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-3 py-1.5 text-xs text-[#F0F7F2] focus:border-[#39E58C] focus:bg-[#102019] focus:outline-none"
+                  className="w-full rounded-xl border border-df-line bg-df-inset px-3 py-1.5 text-xs text-df-ink focus:border-df-accent focus:bg-df-elevated focus:outline-none"
                 />
               </div>
 
-              <label className="flex cursor-pointer items-center justify-between rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-3 py-2">
-                <span className="flex items-center gap-2 text-xs font-medium text-[#C6D8CE]">
-                  <Scissors className="h-3.5 w-3.5 text-[#39E58C]" />
+              <label className="flex cursor-pointer items-center justify-between rounded-xl border border-df-line bg-df-inset px-3 py-2">
+                <span className="flex items-center gap-2 text-xs font-medium text-df-soft">
+                  <Scissors className="h-3.5 w-3.5 text-df-accent" />
                   <span>Allow splitting long tasks</span>
                 </span>
                 <input
                   type="checkbox"
                   checked={allowSplit}
                   onChange={(e) => setAllowSplit(e.target.checked)}
-                  className="h-4 w-4 rounded accent-[#39E58C]"
+                  className="h-4 w-4 rounded accent-[var(--df-accent)]"
                 />
               </label>
 
@@ -361,14 +361,14 @@ export function TaskFormModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-xl border border-[rgba(110,220,160,0.12)] px-3.5 py-2 text-xs font-medium text-[#91A69A] hover:bg-[#0B1712]"
+                  className="rounded-xl border border-df-line px-3.5 py-2 text-xs font-medium text-df-muted hover:bg-df-inset"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isBusy}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#39E58C] px-4 py-2 text-xs font-semibold text-[#07110E] transition hover:bg-[#55EDA0] disabled:opacity-50"
+                  className="df-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-50"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>{modal.mode === 'edit' ? 'Save Task' : 'Create Task'}</span>

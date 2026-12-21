@@ -158,6 +158,23 @@ export interface ProgressMetrics {
   completionPercentage: number;
 }
 
+export type AmbientThemeId =
+  | 'emerald-galaxy'
+  | 'midnight-ocean'
+  | 'aurora'
+  | 'sunset'
+  | 'arctic'
+  | 'minimal';
+
+export type GlowIntensity = 'low' | 'medium' | 'high';
+
+export interface ThemePreferences {
+  themeId: AmbientThemeId;
+  glowIntensity: GlowIntensity;
+  animationEnabled: boolean;
+  effectsEnabled: boolean;
+}
+
 export interface PlannerBootstrapState {
   tasks: StudyTask[];
   availability: WeekdayAvailability[];
@@ -167,4 +184,5 @@ export interface PlannerBootstrapState {
   completionHistory: CompletionHistoryEntry[];
   planningDate: string;
   planningMode: PlanningMode;
+  themePreferences: ThemePreferences;
 }

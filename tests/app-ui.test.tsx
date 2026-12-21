@@ -230,4 +230,98 @@ describe('DAYFLOW UI End-to-End Integration & Refresh Persistence', () => {
       db.close();
     }
   });
+
+  it('supports Ambient Theme Studio live preview, Apply Theme persistence across refresh, ambient toggles, and Reset to Default', async () => {
+    const db = new PlannerDatabase(':memory:');
+    const teardown = setupLiveApiBackedFetch(db);
+    window.localStorage.clear();
+
+    try {
+      const firstMount = render(<App />);
+
+      await waitFor(() => {
+        expect(screen.getByText('Study Overview')).toBeInTheDocument();
+      });
+      expect(document.documentElement.dataset.theme).toBe('emerald-galaxy');
+
+      // Open Settings -> Appearance -> Ambient Themes
+      fireEvent.click(screen.getAllByRole('button', { name: /Settings/i })[0]);
+      await waitFor(() => {
+        expect(screen.getByText('Ambient Theme Studio')).toBeInTheDocument();
+      });
+
+      // Verify all 6 theme cards are rendered
+      for (const id of [
+        'emerald-galaxy',
+        'midnight-ocean',
+        'aurora',
+        'sunset',
+        'arctic',
+        'minimal',
+      ]) {
+        expect(screen.getByTestId(`theme-card-${id}`)).toBeInTheDocument();
+      }
+
+      // Click preview on Arctic (instant switch without saving yet)
+      fireEvent.click(screen.getByRole('button', { name: 'Preview Arctic theme' }));
+      await waitFor(() => {
+        expect(document.documentElement.dataset.theme).toBe('arctic');
+        expect(document.documentElement.dataset.themeMode).toBe('light');
+      });
+      expect(screen.getByTestId('theme-active-badge-emerald-galaxy')).toBeInTheDocument();
+
+      // Revert back to saved Emerald Galaxy
+      fireEvent.click(screen.getByRole('button', { name: /Revert to Emerald Galaxy/i }));
+      await waitFor(() => {
+        expect(document.documentElement.dataset.theme).toBe('emerald-galaxy');
+      });
+
+      // Apply Midnight Ocean directly from its card
+      const oceanCard = screen.getByTestId('theme-card-midnight-ocean');
+      fireEvent.click(within(oceanCard).getByRole('button', { name: /^Apply Theme$/i }));
+      await waitFor(() => {
+        expect(screen.getByTestId('theme-active-badge-midnight-ocean')).toBeInTheDocument();
+        expect(document.documentElement.dataset.theme).toBe('midnight-ocean');
+      });
+
+      // Customize glow intensity, animation, and effects
+      fireEvent.click(screen.getByRole('button', { name: /^High$/i }));
+      fireEvent.click(screen.getByRole('switch', { name: 'Toggle background animation' }));
+      fireEvent.click(screen.getByRole('switch', { name: 'Toggle background effects' }));
+
+      await waitFor(() => {
+        expect(document.documentElement.dataset.glow).toBe('high');
+        expect(document.documentElement.dataset.animation).toBe('off');
+        expect(document.documentElement.dataset.effects).toBe('off');
+      });
+
+      // Simulate full page refresh (clear localStorage so restoration proves SQLite source of truth)
+      firstMount.unmount();
+      window.localStorage.clear();
+      render(<App />);
+
+      await waitFor(() => {
+        expect(document.documentElement.dataset.theme).toBe('midnight-ocean');
+        expect(document.documentElement.dataset.glow).toBe('high');
+        expect(document.documentElement.dataset.animation).toBe('off');
+        expect(document.documentElement.dataset.effects).toBe('off');
+      });
+
+      // Navigate to Settings and click Reset to Default
+      await waitFor(() => {
+        expect(screen.getByText('Ambient Theme Studio')).toBeInTheDocument();
+      });
+      fireEvent.click(screen.getByRole('button', { name: /Reset to Default/i }));
+
+      await waitFor(() => {
+        expect(document.documentElement.dataset.theme).toBe('emerald-galaxy');
+        expect(document.documentElement.dataset.glow).toBe('medium');
+        expect(document.documentElement.dataset.animation).toBe('on');
+        expect(document.documentElement.dataset.effects).toBe('on');
+      });
+    } finally {
+      teardown();
+      db.close();
+    }
+  });
 });

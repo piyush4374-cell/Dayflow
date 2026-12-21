@@ -1,29 +1,205 @@
 @import "tailwindcss";
 
-@theme {
+@theme inline {
   --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --color-df-ink: var(--df-text-primary);
+  --color-df-muted: var(--df-text-secondary);
+  --color-df-faint: var(--df-text-muted);
+  --color-df-soft: var(--df-text-soft);
+  --color-df-accent: var(--df-accent);
+  --color-df-accent-2: var(--df-accent-2);
+  --color-df-accent-text: var(--df-accent-text);
+  --color-df-on-accent: var(--df-on-accent);
+  --color-df-line: var(--df-border-subtle);
+  --color-df-line-soft: var(--df-border-soft);
+  --color-df-inset: var(--df-surface-inset);
+  --color-df-elevated: var(--df-surface-elevated);
+  --color-df-panel: var(--df-surface-glass);
+  --color-df-deep: var(--df-bg-deep);
+}
+
+/* Fallback defaults matching Emerald Galaxy (applied dynamically by themeEngine.ts) */
+:root {
+  --df-bg-deep: #06130f;
+  --df-bg-base: #081a14;
+  --df-bg-gradient: linear-gradient(
+    152deg,
+    #06140f 0%,
+    #091e17 38%,
+    #081b15 68%,
+    #06120e 100%
+  );
+  --df-bg-top-wash: rgba(16, 62, 45, 0.42);
+  --df-bloom-1: radial-gradient(
+    ellipse 58% 54% at 50% 48%,
+    rgba(57, 229, 140, 0.16) 0%,
+    rgba(32, 185, 120, 0.08) 40%,
+    transparent 75%
+  );
+  --df-bloom-2: radial-gradient(
+    ellipse 56% 52% at 52% 48%,
+    rgba(57, 229, 140, 0.13) 0%,
+    rgba(28, 152, 108, 0.06) 44%,
+    transparent 74%
+  );
+  --df-bloom-3: radial-gradient(
+    ellipse 58% 54% at 48% 52%,
+    rgba(32, 185, 120, 0.13) 0%,
+    rgba(14, 78, 56, 0.08) 42%,
+    transparent 74%
+  );
+  --df-vignette: rgba(3, 11, 8, 0.42);
+  --df-sidebar-bg: rgba(8, 24, 18, 0.74);
+  --df-sidebar-sheen: linear-gradient(
+    180deg,
+    rgba(24, 62, 46, 0.22) 0%,
+    rgba(8, 24, 18, 0.1) 44%,
+    rgba(6, 19, 14, 0.28) 100%
+  );
+  --df-header-bg: rgba(7, 21, 16, 0.9);
+  --df-header-sheen: linear-gradient(
+    180deg,
+    rgba(19, 52, 39, 0.22) 0%,
+    rgba(7, 21, 16, 0.08) 100%
+  );
+  --df-hero-bg: rgba(13, 33, 25, 0.7);
+  --df-hero-wash-1: rgba(57, 229, 140, 0.2);
+  --df-hero-wash-2: rgba(32, 185, 120, 0.13);
+  --df-hero-sheen: rgba(240, 252, 245, 0.035);
+  --df-surface-glass: rgba(12, 31, 24, 0.66);
+  --df-surface-glass-strong: rgba(13, 33, 25, 0.86);
+  --df-surface-glass-hover: rgba(18, 43, 33, 0.78);
+  --df-surface-inset: rgba(7, 20, 15, 0.62);
+  --df-surface-elevated: rgba(19, 44, 34, 0.76);
+  --df-surface-soft: rgba(10, 26, 20, 0.6);
+  --df-surface-option: #091d16;
+  --df-backdrop: rgba(3, 12, 9, 0.68);
+  --df-text-primary: #f0f7f2;
+  --df-text-secondary: #98b0a2;
+  --df-text-muted: #7e988a;
+  --df-text-soft: #c6d8ce;
+  --df-accent: #39e58c;
+  --df-accent-2: #20b978;
+  --df-accent-text: #8af0ba;
+  --df-accent-btn-top: #54f3a1;
+  --df-accent-btn-bottom: #2fd880;
+  --df-on-accent: #06130f;
+  --df-accent-rgb: 57, 229, 140;
+  --df-accent-soft: rgba(57, 229, 140, 0.12);
+  --df-accent-soft-hover: rgba(57, 229, 140, 0.2);
+  --df-border-subtle: rgba(110, 220, 160, 0.13);
+  --df-border-soft: rgba(110, 220, 160, 0.19);
+  --df-border-hover: rgba(57, 229, 140, 0.34);
+  --df-border-active: rgba(57, 229, 140, 0.44);
+  --df-specular-top: rgba(235, 252, 242, 0.085);
+  --df-ring-track: rgba(152, 176, 162, 0.2);
+  --df-shadow-rgb: 2, 10, 7;
+  --df-shadow-strength: 1;
+  --df-chart-completed: #39e58c;
+  --df-chart-planned: rgba(32, 185, 120, 0.65);
+  --df-chart-skipped: rgba(251, 191, 36, 0.72);
+  --df-chart-cap-bg: rgba(21, 41, 32, 0.48);
+  --df-chart-cap-border: rgba(110, 220, 160, 0.24);
+  --df-warn-bg: rgba(245, 158, 11, 0.09);
+  --df-warn-border: rgba(251, 191, 36, 0.26);
+  --df-warn-accent: #fbbf24;
+  --df-warn-title: #fef3c7;
+  --df-warn-text: #fde68a;
+  --df-warn-btn-bg: rgba(251, 191, 36, 0.14);
+  --df-warn-btn-hover: rgba(251, 191, 36, 0.24);
+  --df-danger-bg: rgba(244, 63, 94, 0.12);
+  --df-danger-border: rgba(251, 113, 133, 0.28);
+  --df-danger-text: #fecdd3;
+  --df-scrollbar-thumb: rgba(110, 220, 160, 0.22);
+  --df-scrollbar-hover: rgba(57, 229, 140, 0.4);
+  --df-picker-filter: invert(0.86) sepia(0.22) hue-rotate(96deg);
+
+  /* Glow intensity multipliers (default: medium) */
+  --df-bloom-opacity: 1;
+  --df-glow-btn-alpha: 0.5;
+  --df-glow-btn-hover-alpha: 0.68;
+  --df-glow-panel-alpha: 0.24;
+  --df-glow-selected-alpha: 0.42;
+  --df-glow-nav-alpha: 0.44;
+  --df-glow-ring-alpha: 0.42;
+  --df-blur-panel: 14px;
+  --df-blur-chrome: 18px;
+  --df-blur-modal: 22px;
+}
+
+:root[data-glow="low"] {
+  --df-bloom-opacity: 0.42;
+  --df-glow-btn-alpha: 0.2;
+  --df-glow-btn-hover-alpha: 0.34;
+  --df-glow-panel-alpha: 0.08;
+  --df-glow-selected-alpha: 0.22;
+  --df-glow-nav-alpha: 0.18;
+  --df-glow-ring-alpha: 0.18;
+}
+
+:root[data-glow="medium"] {
+  --df-bloom-opacity: 1;
+  --df-glow-btn-alpha: 0.5;
+  --df-glow-btn-hover-alpha: 0.68;
+  --df-glow-panel-alpha: 0.24;
+  --df-glow-selected-alpha: 0.42;
+  --df-glow-nav-alpha: 0.44;
+  --df-glow-ring-alpha: 0.42;
+}
+
+:root[data-glow="high"] {
+  --df-bloom-opacity: 1.45;
+  --df-glow-btn-alpha: 0.72;
+  --df-glow-btn-hover-alpha: 0.88;
+  --df-glow-panel-alpha: 0.42;
+  --df-glow-selected-alpha: 0.64;
+  --df-glow-nav-alpha: 0.66;
+  --df-glow-ring-alpha: 0.68;
+}
+
+/* Disable background effects cleanly when user toggles them off */
+:root[data-effects="off"] {
+  --df-bloom-opacity: 0;
+  --df-glow-btn-alpha: 0;
+  --df-glow-btn-hover-alpha: 0.14;
+  --df-glow-panel-alpha: 0;
+  --df-glow-selected-alpha: 0;
+  --df-glow-nav-alpha: 0;
+  --df-glow-ring-alpha: 0;
+  --df-blur-panel: 0px;
+  --df-blur-chrome: 0px;
+  --df-blur-modal: 0px;
+}
+
+:root[data-effects="off"] .df-ambient-bloom,
+:root[data-effects="off"] .df-ambient-vignette,
+:root[data-effects="off"] .df-hero-sheen-orb {
+  opacity: 0 !important;
+}
+
+:root[data-animation="off"] .df-ambient-bloom {
+  animation: none !important;
 }
 
 @layer base {
   html {
-    color-scheme: dark;
-    background-color: #07110e;
-    color: #f0f7f2;
+    background-color: var(--df-bg-deep);
+    color: var(--df-text-primary);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   body {
     font-family: var(--font-sans);
-    background-color: #07110e;
-    background-image:
-      radial-gradient(ellipse 58% 42% at 80% -8%, rgba(57, 229, 140, 0.11), transparent 64%),
-      radial-gradient(ellipse 46% 36% at 14% 18%, rgba(32, 185, 120, 0.06), transparent 62%),
-      radial-gradient(rgba(110, 220, 160, 0.038) 1px, transparent 1px);
-    background-size: 100% 100%, 100% 100%, 34px 34px;
+    background-color: var(--df-bg-deep);
+    background-image: var(--df-bg-gradient);
     background-attachment: fixed;
-    color: #f0f7f2;
+    color: var(--df-text-primary);
+    min-height: 100vh;
+    transition:
+      background-color 280ms ease,
+      color 240ms ease;
   }
 
   h1,
@@ -41,18 +217,18 @@
   }
 
   select option {
-    background-color: #0b1712;
-    color: #f0f7f2;
+    background-color: var(--df-surface-option);
+    color: var(--df-text-primary);
   }
 
   input[type="date"]::-webkit-calendar-picker-indicator,
   input[type="time"]::-webkit-calendar-picker-indicator {
-    filter: invert(0.85) sepia(0.2) hue-rotate(95deg);
-    opacity: 0.7;
+    filter: var(--df-picker-filter);
+    opacity: 0.72;
   }
 
   :focus-visible {
-    outline: 2px solid rgba(57, 229, 140, 0.55);
+    outline: 2px solid var(--df-border-active);
     outline-offset: 2px;
   }
 }
@@ -61,71 +237,360 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Futuristic dark emerald layered surface tokens */
-.df-hero-glass {
-  background-color: rgba(16, 32, 25, 0.84);
+/* -------------------------------------------------------------------------- */
+/* Ambient Background System — pure layered gradients, zero dots/stars/grids  */
+/* -------------------------------------------------------------------------- */
+
+.df-ambient-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+  background-color: var(--df-bg-deep);
   background-image:
-    radial-gradient(ellipse 68% 95% at 92% -10%, rgba(57, 229, 140, 0.16), transparent 58%),
-    radial-gradient(ellipse 45% 75% at 6% 108%, rgba(32, 185, 120, 0.1), transparent 62%);
-  backdrop-filter: blur(14px);
-  border: 1px solid rgba(110, 220, 160, 0.16);
+    radial-gradient(ellipse 92% 72% at 54% 0%, var(--df-bg-top-wash), transparent 64%),
+    var(--df-bg-gradient);
+  transition: background-color 300ms ease;
+}
+
+.df-ambient-bloom {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  opacity: var(--df-bloom-opacity);
+  transition: opacity 320ms ease;
+}
+
+.df-ambient-bloom--workspace {
+  top: -10%;
+  left: 18%;
+  width: 74vw;
+  height: 70vh;
+  max-width: 1180px;
+  background: var(--df-bloom-1);
+  animation: df-drift-workspace 28s ease-in-out infinite alternate;
+}
+
+.df-ambient-bloom--canopy {
+  top: -18%;
+  right: -12%;
+  width: 58vw;
+  height: 62vh;
+  max-width: 920px;
+  background: var(--df-bloom-2);
+  animation: df-drift-canopy 34s ease-in-out infinite alternate;
+}
+
+.df-ambient-bloom--depth {
+  bottom: -22%;
+  left: -10%;
+  width: 62vw;
+  height: 58vh;
+  max-width: 960px;
+  background: var(--df-bloom-3);
+  animation: df-drift-depth 40s ease-in-out infinite alternate;
+}
+
+.df-ambient-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 88% 82% at 56% 36%,
+    transparent 46%,
+    var(--df-vignette) 100%
+  );
+  transition: opacity 300ms ease;
+}
+
+@keyframes df-drift-workspace {
+  0% {
+    transform: translate3d(-2%, 0%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(2.5%, 3%, 0) scale(1.06);
+  }
+  100% {
+    transform: translate3d(5%, -1.5%, 0) scale(1.02);
+  }
+}
+
+@keyframes df-drift-canopy {
+  0% {
+    transform: translate3d(0%, 0%, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(-5%, 4.5%, 0) scale(1.08);
+  }
+}
+
+@keyframes df-drift-depth {
+  0% {
+    transform: translate3d(0%, 0%, 0) scale(1.02);
+  }
+  100% {
+    transform: translate3d(4.5%, -4%, 0) scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .df-ambient-bloom {
+    animation: none !important;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Reusable Theme-Aware Glass Surfaces & Lighting                             */
+/* -------------------------------------------------------------------------- */
+
+.df-sidebar-glass {
+  background-color: var(--df-sidebar-bg);
+  background-image: var(--df-sidebar-sheen);
+  backdrop-filter: blur(var(--df-blur-chrome)) saturate(128%);
+  -webkit-backdrop-filter: blur(var(--df-blur-chrome)) saturate(128%);
+  border-color: var(--df-border-subtle);
+  box-shadow: inset -1px 0 0 var(--df-border-subtle);
+  transition:
+    background-color 260ms ease,
+    border-color 260ms ease,
+    box-shadow 260ms ease;
+}
+
+.df-header-glass {
+  background-color: var(--df-header-bg);
+  background-image: var(--df-header-sheen);
+  backdrop-filter: blur(var(--df-blur-chrome)) saturate(126%);
+  -webkit-backdrop-filter: blur(var(--df-blur-chrome)) saturate(126%);
+  border-color: var(--df-border-subtle);
   box-shadow:
-    inset 0 1px 0 rgba(240, 247, 242, 0.08),
-    0 24px 60px -28px rgba(0, 0, 0, 0.85),
-    0 0 40px -24px rgba(57, 229, 140, 0.22);
+    inset 0 -1px 0 rgba(var(--df-accent-rgb), 0.08),
+    0 12px 30px -24px rgba(var(--df-shadow-rgb), calc(0.8 * var(--df-shadow-strength)));
+  transition:
+    background-color 260ms ease,
+    border-color 260ms ease,
+    box-shadow 260ms ease;
+}
+
+.df-hero-glass {
+  background-color: var(--df-hero-bg);
+  background-image:
+    radial-gradient(ellipse 68% 95% at 90% -8%, var(--df-hero-wash-1), transparent 58%),
+    radial-gradient(ellipse 46% 78% at 6% 110%, var(--df-hero-wash-2), transparent 62%),
+    linear-gradient(145deg, var(--df-hero-sheen) 0%, transparent 48%);
+  backdrop-filter: blur(var(--df-blur-chrome)) saturate(130%);
+  -webkit-backdrop-filter: blur(var(--df-blur-chrome)) saturate(130%);
+  border: 1px solid var(--df-border-soft);
+  box-shadow:
+    inset 0 1px 0 var(--df-specular-top),
+    0 20px 46px -28px rgba(var(--df-shadow-rgb), calc(0.86 * var(--df-shadow-strength))),
+    0 0 54px -26px rgba(var(--df-accent-rgb), var(--df-glow-panel-alpha));
+  transition:
+    background-color 260ms ease,
+    border-color 260ms ease,
+    box-shadow 260ms ease;
+}
+
+.df-hero-sheen-orb {
+  background: radial-gradient(
+    ellipse at center,
+    var(--df-hero-wash-1) 0%,
+    var(--df-hero-wash-2) 44%,
+    transparent 72%
+  );
+  transition: opacity 260ms ease;
 }
 
 .df-card {
-  background-color: rgba(16, 32, 25, 0.82);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(110, 220, 160, 0.12);
+  background-color: var(--df-surface-glass);
+  background-image: linear-gradient(180deg, var(--df-hero-sheen) 0%, transparent 38%);
+  backdrop-filter: blur(var(--df-blur-panel)) saturate(120%);
+  -webkit-backdrop-filter: blur(var(--df-blur-panel)) saturate(120%);
+  border: 1px solid var(--df-border-subtle);
   box-shadow:
-    inset 0 1px 0 rgba(240, 247, 242, 0.045),
-    0 14px 32px -22px rgba(0, 0, 0, 0.72);
+    inset 0 1px 0 var(--df-specular-top),
+    0 14px 34px -24px rgba(var(--df-shadow-rgb), calc(0.76 * var(--df-shadow-strength)));
+  transition:
+    background-color 260ms ease,
+    border-color 260ms ease,
+    box-shadow 260ms ease;
+}
+
+.df-card-featured {
+  background-color: var(--df-surface-elevated);
+  background-image:
+    radial-gradient(ellipse 80% 75% at 100% 0%, var(--df-accent-soft), transparent 62%),
+    linear-gradient(180deg, var(--df-hero-sheen) 0%, transparent 48%);
+  backdrop-filter: blur(var(--df-blur-panel)) saturate(124%);
+  -webkit-backdrop-filter: blur(var(--df-blur-panel)) saturate(124%);
+  border: 1px solid var(--df-border-soft);
+  box-shadow:
+    inset 0 1px 0 var(--df-specular-top),
+    0 14px 34px -24px rgba(var(--df-shadow-rgb), calc(0.72 * var(--df-shadow-strength))),
+    0 0 32px -18px rgba(var(--df-accent-rgb), var(--df-glow-panel-alpha));
+  transition:
+    background-color 260ms ease,
+    border-color 260ms ease,
+    box-shadow 260ms ease;
+}
+
+.df-surface-inset {
+  background-color: var(--df-surface-inset);
+  border: 1px solid var(--df-border-subtle);
+  box-shadow: inset 0 1px 2px rgba(var(--df-shadow-rgb), calc(0.28 * var(--df-shadow-strength)));
+  transition:
+    background-color 240ms ease,
+    border-color 240ms ease;
+}
+
+.df-surface-soft {
+  background-color: var(--df-surface-soft);
+  border: 1px solid var(--df-border-subtle);
+  transition:
+    background-color 220ms ease,
+    border-color 220ms ease;
 }
 
 .df-elevated {
-  background-color: #152920;
-  border: 1px solid rgba(110, 220, 160, 0.15);
-  box-shadow: inset 0 1px 0 rgba(240, 247, 242, 0.05);
+  background-color: var(--df-surface-elevated);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--df-border-soft);
+  box-shadow: inset 0 1px 0 var(--df-specular-top);
+  transition:
+    background-color 240ms ease,
+    border-color 240ms ease,
+    box-shadow 240ms ease;
 }
 
+.df-modal-glass {
+  background-color: var(--df-surface-glass-strong);
+  background-image:
+    radial-gradient(ellipse 75% 60% at 90% -10%, var(--df-accent-soft), transparent 62%),
+    linear-gradient(180deg, var(--df-hero-sheen) 0%, transparent 42%);
+  backdrop-filter: blur(var(--df-blur-modal)) saturate(132%);
+  -webkit-backdrop-filter: blur(var(--df-blur-modal)) saturate(132%);
+  border: 1px solid var(--df-border-soft);
+  box-shadow:
+    inset 0 1px 0 var(--df-specular-top),
+    0 28px 68px -20px rgba(var(--df-shadow-rgb), calc(0.88 * var(--df-shadow-strength) + 0.12)),
+    0 0 44px -18px rgba(var(--df-accent-rgb), var(--df-glow-panel-alpha));
+  transition:
+    background-color 260ms ease,
+    border-color 260ms ease;
+}
+
+.df-backdrop {
+  background-color: var(--df-backdrop);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.df-input {
+  background-color: var(--df-surface-inset);
+  color: var(--df-text-primary);
+  border: 1px solid var(--df-border-subtle);
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.df-input::placeholder {
+  color: var(--df-text-muted);
+}
+
+.df-input:focus {
+  outline: none;
+  border-color: var(--df-accent);
+  background-color: var(--df-surface-elevated);
+  box-shadow: 0 0 0 3px rgba(var(--df-accent-rgb), 0.14);
+}
+
+/* Hover, selection & active navigation */
 .df-card-hover {
   transition:
-    border-color 180ms ease,
-    background-color 180ms ease,
-    box-shadow 220ms ease,
-    transform 180ms ease;
+    border-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .df-card-hover:hover {
-  border-color: rgba(57, 229, 140, 0.3);
-  background-color: rgba(21, 41, 32, 0.92);
+  border-color: var(--df-border-hover);
+  background-color: var(--df-surface-glass-hover);
   box-shadow:
-    inset 0 1px 0 rgba(240, 247, 242, 0.07),
-    0 16px 36px -22px rgba(0, 0, 0, 0.8),
-    0 0 28px -18px rgba(57, 229, 140, 0.28);
+    inset 0 1px 0 var(--df-specular-top),
+    0 18px 38px -24px rgba(var(--df-shadow-rgb), calc(0.84 * var(--df-shadow-strength))),
+    0 0 32px -14px rgba(var(--df-accent-rgb), var(--df-glow-panel-alpha));
+}
+
+.df-selected-glow {
+  border-color: var(--df-border-active) !important;
+  box-shadow:
+    inset 0 1px 0 var(--df-specular-top),
+    0 0 0 1px rgba(var(--df-accent-rgb), 0.28),
+    0 0 28px -8px rgba(var(--df-accent-rgb), var(--df-glow-selected-alpha));
+}
+
+.df-nav-active {
+  background-color: var(--df-surface-elevated);
+  background-image: linear-gradient(
+    90deg,
+    var(--df-accent-soft) 0%,
+    transparent 78%
+  );
+  border: 1px solid var(--df-border-active);
+  box-shadow:
+    inset 0 1px 0 var(--df-specular-top),
+    0 0 26px -10px rgba(var(--df-accent-rgb), var(--df-glow-nav-alpha));
+}
+
+.df-nav-bar {
+  background-color: var(--df-accent);
+  box-shadow:
+    0 0 12px rgba(var(--df-accent-rgb), var(--df-glow-nav-alpha)),
+    0 0 22px rgba(var(--df-accent-rgb), calc(var(--df-glow-nav-alpha) * 0.55));
+}
+
+.df-accent-dot-glow {
+  background-color: var(--df-accent);
+  box-shadow: 0 0 10px rgba(var(--df-accent-rgb), var(--df-glow-ring-alpha));
+}
+
+.df-accent-ring-glow {
+  filter: drop-shadow(0 0 7px rgba(var(--df-accent-rgb), var(--df-glow-ring-alpha)));
+}
+
+.df-pill-active {
+  background-color: var(--df-accent);
+  background-image: linear-gradient(180deg, var(--df-accent-btn-top) 0%, var(--df-accent-btn-bottom) 100%);
+  color: var(--df-on-accent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 0 16px -4px rgba(var(--df-accent-rgb), var(--df-glow-btn-alpha));
 }
 
 .df-btn-primary {
-  background-color: #39e58c;
-  color: #07110e;
+  background-color: var(--df-accent);
+  background-image: linear-gradient(180deg, var(--df-accent-btn-top) 0%, var(--df-accent-btn-bottom) 100%);
+  color: var(--df-on-accent);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 0 20px -6px rgba(57, 229, 140, 0.55),
-    0 4px 12px -4px rgba(0, 0, 0, 0.55);
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    0 0 24px -6px rgba(var(--df-accent-rgb), var(--df-glow-btn-alpha)),
+    0 6px 16px -6px rgba(var(--df-shadow-rgb), calc(0.65 * var(--df-shadow-strength)));
   transition:
-    background-color 150ms ease,
-    box-shadow 180ms ease,
-    transform 120ms ease;
+    filter 160ms ease,
+    box-shadow 200ms ease,
+    transform 130ms ease;
 }
 
 .df-btn-primary:hover:not(:disabled) {
-  background-color: #55eda0;
+  filter: brightness(1.06);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    0 0 26px -4px rgba(57, 229, 140, 0.68),
-    0 6px 16px -4px rgba(0, 0, 0, 0.6);
+    inset 0 1px 0 rgba(255, 255, 255, 0.48),
+    0 0 34px -4px rgba(var(--df-accent-rgb), var(--df-glow-btn-hover-alpha)),
+    0 8px 20px -6px rgba(var(--df-shadow-rgb), calc(0.72 * var(--df-shadow-strength)));
 }
 
 .df-btn-primary:active:not(:disabled) {
@@ -133,25 +598,177 @@
 }
 
 .df-btn-ghost {
-  background-color: #152920;
-  color: #f0f7f2;
-  border: 1px solid rgba(110, 220, 160, 0.16);
+  background-color: var(--df-surface-elevated);
+  color: var(--df-text-primary);
+  border: 1px solid var(--df-border-soft);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 var(--df-specular-top);
   transition:
-    background-color 150ms ease,
-    border-color 150ms ease,
-    transform 120ms ease;
+    background-color 160ms ease,
+    border-color 180ms ease,
+    box-shadow 200ms ease,
+    transform 130ms ease;
 }
 
 .df-btn-ghost:hover:not(:disabled) {
-  background-color: #1b3429;
-  border-color: rgba(57, 229, 140, 0.32);
+  border-color: var(--df-border-hover);
+  box-shadow:
+    inset 0 1px 0 var(--df-specular-top),
+    0 0 22px -12px rgba(var(--df-accent-rgb), var(--df-glow-panel-alpha));
 }
 
 .df-btn-ghost:active:not(:disabled) {
   transform: scale(0.985);
 }
 
-/* Soft dark scrollbars */
+.df-warn-box {
+  background-color: var(--df-warn-bg);
+  border: 1px solid var(--df-warn-border);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.df-warn-btn {
+  background-color: var(--df-warn-btn-bg);
+  border: 1px solid var(--df-warn-border);
+  color: var(--df-warn-title);
+}
+
+.df-warn-btn:hover {
+  background-color: var(--df-warn-btn-hover);
+}
+
+.df-danger-box {
+  background-color: var(--df-danger-bg);
+  border: 1px solid var(--df-danger-border);
+  color: var(--df-danger-text);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Theme-Aware Category, Priority, Difficulty & Status Tokens (Dark + Light)  */
+/* -------------------------------------------------------------------------- */
+
+.df-cat-alg-card { background-color: rgba(18, 42, 48, 0.72); }
+.df-cat-alg-border { border-color: rgba(34, 211, 238, 0.24); }
+.df-cat-alg-badge { background-color: rgba(34, 211, 238, 0.14); }
+.df-cat-alg-text { color: #a5f3fc; }
+.df-cat-alg-bar { background-color: #22d3ee; }
+
+.df-cat-math-card { background-color: rgba(16, 44, 34, 0.72); }
+.df-cat-math-border { border-color: rgba(52, 211, 153, 0.25); }
+.df-cat-math-badge { background-color: rgba(52, 211, 153, 0.14); }
+.df-cat-math-text { color: #a7f3d0; }
+.df-cat-math-bar { background-color: #34d399; }
+
+.df-cat-phys-card { background-color: rgba(18, 38, 52, 0.72); }
+.df-cat-phys-border { border-color: rgba(56, 189, 248, 0.24); }
+.df-cat-phys-badge { background-color: rgba(56, 189, 248, 0.14); }
+.df-cat-phys-text { color: #bae6fd; }
+.df-cat-phys-bar { background-color: #38bdf8; }
+
+.df-cat-read-card { background-color: rgba(44, 37, 20, 0.72); }
+.df-cat-read-border { border-color: rgba(251, 191, 36, 0.24); }
+.df-cat-read-badge { background-color: rgba(251, 191, 36, 0.14); }
+.df-cat-read-text { color: #fde68a; }
+.df-cat-read-bar { background-color: #fbbf24; }
+
+.df-cat-proj-card { background-color: rgba(16, 44, 41, 0.72); }
+.df-cat-proj-border { border-color: rgba(45, 212, 191, 0.24); }
+.df-cat-proj-badge { background-color: rgba(45, 212, 191, 0.14); }
+.df-cat-proj-text { color: #99f6e4; }
+.df-cat-proj-bar { background-color: #2dd4bf; }
+
+.df-cat-exam-card { background-color: rgba(46, 26, 32, 0.72); }
+.df-cat-exam-border { border-color: rgba(251, 113, 133, 0.26); }
+.df-cat-exam-badge { background-color: rgba(251, 113, 133, 0.14); }
+.df-cat-exam-text { color: #fecdd3; }
+.df-cat-exam-bar { background-color: #fb7185; }
+
+.df-cat-lang-card { background-color: rgba(34, 28, 52, 0.72); }
+.df-cat-lang-border { border-color: rgba(167, 139, 250, 0.26); }
+.df-cat-lang-badge { background-color: rgba(167, 139, 250, 0.14); }
+.df-cat-lang-text { color: #ddd6fe; }
+.df-cat-lang-bar { background-color: #a78bfa; }
+
+.df-cat-gen-card { background-color: var(--df-surface-elevated); }
+.df-cat-gen-border { border-color: var(--df-border-soft); }
+.df-cat-gen-badge { background-color: rgba(var(--df-accent-rgb), 0.1); }
+.df-cat-gen-text { color: var(--df-text-soft); }
+.df-cat-gen-bar { background-color: var(--df-text-secondary); }
+
+.df-prio-urgent { background-color: rgba(244, 63, 94, 0.16); color: #fecdd3; border-color: rgba(251, 113, 133, 0.34); }
+.df-prio-high { background-color: rgba(245, 158, 11, 0.16); color: #fde68a; border-color: rgba(251, 191, 36, 0.32); }
+.df-prio-medium { background-color: var(--df-accent-soft); color: var(--df-accent-text); border-color: var(--df-border-hover); }
+.df-prio-low { background-color: rgba(148, 163, 184, 0.14); color: var(--df-text-soft); border-color: var(--df-border-soft); }
+
+.df-prio-dot-urgent { background-color: #fb7185; }
+.df-prio-dot-high { background-color: #fbbf24; }
+.df-prio-dot-medium { background-color: var(--df-accent); }
+.df-prio-dot-low { background-color: var(--df-text-secondary); }
+
+.df-diff-hard { color: #fda4af; }
+.df-diff-medium { color: #fcd34d; }
+.df-diff-easy { color: var(--df-accent-text); }
+
+.df-status-planned { background-color: var(--df-surface-elevated); color: var(--df-text-soft); border-color: var(--df-border-soft); }
+.df-status-completed { background-color: var(--df-accent-soft); color: var(--df-accent-text); border-color: var(--df-border-hover); }
+.df-status-skipped { background-color: var(--df-warn-bg); color: var(--df-warn-text); border-color: var(--df-warn-border); }
+
+/* Light themes (Arctic & Minimal) high-contrast category/priority tokens */
+:root[data-theme-mode="light"] .df-cat-alg-card { background-color: rgba(232, 249, 253, 0.9); }
+:root[data-theme-mode="light"] .df-cat-alg-border { border-color: rgba(8, 145, 178, 0.25); }
+:root[data-theme-mode="light"] .df-cat-alg-badge { background-color: rgba(8, 145, 178, 0.12); }
+:root[data-theme-mode="light"] .df-cat-alg-text { color: #0e7490; }
+:root[data-theme-mode="light"] .df-cat-alg-bar { background-color: #0891b2; }
+
+:root[data-theme-mode="light"] .df-cat-math-card { background-color: rgba(232, 250, 241, 0.9); }
+:root[data-theme-mode="light"] .df-cat-math-border { border-color: rgba(5, 150, 105, 0.24); }
+:root[data-theme-mode="light"] .df-cat-math-badge { background-color: rgba(5, 150, 105, 0.12); }
+:root[data-theme-mode="light"] .df-cat-math-text { color: #047857; }
+:root[data-theme-mode="light"] .df-cat-math-bar { background-color: #059669; }
+
+:root[data-theme-mode="light"] .df-cat-phys-card { background-color: rgba(233, 244, 255, 0.92); }
+:root[data-theme-mode="light"] .df-cat-phys-border { border-color: rgba(2, 132, 199, 0.24); }
+:root[data-theme-mode="light"] .df-cat-phys-badge { background-color: rgba(2, 132, 199, 0.12); }
+:root[data-theme-mode="light"] .df-cat-phys-text { color: #0369a1; }
+:root[data-theme-mode="light"] .df-cat-phys-bar { background-color: #0284c7; }
+
+:root[data-theme-mode="light"] .df-cat-read-card { background-color: rgba(255, 248, 229, 0.92); }
+:root[data-theme-mode="light"] .df-cat-read-border { border-color: rgba(217, 119, 6, 0.26); }
+:root[data-theme-mode="light"] .df-cat-read-badge { background-color: rgba(217, 119, 6, 0.12); }
+:root[data-theme-mode="light"] .df-cat-read-text { color: #b45309; }
+:root[data-theme-mode="light"] .df-cat-read-bar { background-color: #d97706; }
+
+:root[data-theme-mode="light"] .df-cat-proj-card { background-color: rgba(230, 250, 247, 0.92); }
+:root[data-theme-mode="light"] .df-cat-proj-border { border-color: rgba(13, 148, 136, 0.24); }
+:root[data-theme-mode="light"] .df-cat-proj-badge { background-color: rgba(13, 148, 136, 0.12); }
+:root[data-theme-mode="light"] .df-cat-proj-text { color: #0f766e; }
+:root[data-theme-mode="light"] .df-cat-proj-bar { background-color: #0d9488; }
+
+:root[data-theme-mode="light"] .df-cat-exam-card { background-color: rgba(255, 240, 242, 0.92); }
+:root[data-theme-mode="light"] .df-cat-exam-border { border-color: rgba(225, 29, 72, 0.22); }
+:root[data-theme-mode="light"] .df-cat-exam-badge { background-color: rgba(225, 29, 72, 0.1); }
+:root[data-theme-mode="light"] .df-cat-exam-text { color: #be123c; }
+:root[data-theme-mode="light"] .df-cat-exam-bar { background-color: #e11d48; }
+
+:root[data-theme-mode="light"] .df-cat-lang-card { background-color: rgba(244, 240, 255, 0.92); }
+:root[data-theme-mode="light"] .df-cat-lang-border { border-color: rgba(124, 58, 237, 0.22); }
+:root[data-theme-mode="light"] .df-cat-lang-badge { background-color: rgba(124, 58, 237, 0.11); }
+:root[data-theme-mode="light"] .df-cat-lang-text { color: #6d28d9; }
+:root[data-theme-mode="light"] .df-cat-lang-bar { background-color: #7c3aed; }
+
+:root[data-theme-mode="light"] .df-prio-urgent { background-color: rgba(225, 29, 72, 0.1); color: #be123c; border-color: rgba(225, 29, 72, 0.26); }
+:root[data-theme-mode="light"] .df-prio-high { background-color: rgba(217, 119, 6, 0.11); color: #b45309; border-color: rgba(217, 119, 6, 0.26); }
+:root[data-theme-mode="light"] .df-prio-low { background-color: rgba(100, 116, 139, 0.1); color: var(--df-text-secondary); border-color: var(--df-border-soft); }
+
+:root[data-theme-mode="light"] .df-prio-dot-urgent { background-color: #e11d48; }
+:root[data-theme-mode="light"] .df-prio-dot-high { background-color: #d97706; }
+
+:root[data-theme-mode="light"] .df-diff-hard { color: #be123c; }
+:root[data-theme-mode="light"] .df-diff-medium { color: #b45309; }
+
+/* Scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -162,10 +779,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(110, 220, 160, 0.18);
+  background: var(--df-scrollbar-thumb);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(57, 229, 140, 0.34);
+  background: var(--df-scrollbar-hover);
 }

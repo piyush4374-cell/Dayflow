@@ -4,6 +4,7 @@ import type {
   PlannerBootstrapState,
   PlanningMode,
   ScheduledSession,
+  ThemePreferences,
   Weekday,
   WeekdayAvailability,
 } from '../../shared/types';
@@ -32,6 +33,7 @@ export const plannerApi = {
   updatePreferences(prefs: {
     planningDate?: string;
     planningMode?: PlanningMode;
+    themePreferences?: Partial<ThemePreferences>;
   }): Promise<{ state: PlannerBootstrapState }> {
     return requestJson('/api/preferences', {
       method: 'PATCH',

@@ -196,12 +196,12 @@ export function FocusTimerPanel({
       <section className="df-card rounded-2xl p-4 sm:p-5">
         <div className="mb-3 flex items-center justify-between gap-2">
           <div>
-            <h2 className="font-display text-sm font-semibold text-[#F0F7F2]">Focus Timer</h2>
-            <p className="text-[11px] text-[#91A69A]">
+            <h2 className="font-display text-sm font-semibold text-df-ink">Focus Timer</h2>
+            <p className="text-[11px] text-df-muted">
               Dedicated deep-work session for your selected task
             </p>
           </div>
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#39E58C]/12 text-[#39E58C]">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-df-accent/12 text-df-accent">
             <Timer className="h-4 w-4" />
           </div>
         </div>
@@ -210,7 +210,7 @@ export function FocusTimerPanel({
         <div className="mb-3">
           <label
             htmlFor="focus-task-select"
-            className="mb-1 block text-[11px] font-medium text-[#91A69A]"
+            className="mb-1 block text-[11px] font-medium text-df-muted"
           >
             Focus Task
           </label>
@@ -222,7 +222,7 @@ export function FocusTimerPanel({
               onSelectTask(id);
               setTimer((prev) => ({ ...prev, taskId: id || null }));
             }}
-            className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-2.5 py-2 text-xs font-medium text-[#F0F7F2] focus:border-[#39E58C] focus:bg-[#102019] focus:outline-none"
+            className="w-full rounded-xl border border-df-line bg-df-inset px-2.5 py-2 text-xs font-medium text-df-ink focus:border-df-accent focus:bg-df-elevated focus:outline-none"
           >
             {tasks.length === 0 ? (
               <option value="">No tasks available</option>
@@ -240,8 +240,8 @@ export function FocusTimerPanel({
           <div
             className={`mb-3 rounded-xl border px-3 py-2 text-xs ${getCategoryStyle(activeTask.category).cardBg} ${getCategoryStyle(activeTask.category).cardBorder}`}
           >
-            <p className="truncate font-semibold text-[#F0F7F2]">{activeTask.title}</p>
-            <p className="mt-0.5 text-[11px] text-[#91A69A]">
+            <p className="truncate font-semibold text-df-ink">{activeTask.title}</p>
+            <p className="mt-0.5 text-[11px] text-df-muted">
               {activeTask.category} · {activeTask.priority} · Est.{' '}
               {formatDuration(activeTask.estimatedMinutes)}
             </p>
@@ -249,7 +249,7 @@ export function FocusTimerPanel({
         )}
 
         {/* Timer Ring */}
-        <div className="my-3 flex flex-col items-center justify-center rounded-2xl border border-[rgba(110,220,160,0.1)] bg-[#0B1712] py-5">
+        <div className="df-surface-inset my-3 flex flex-col items-center justify-center rounded-2xl py-5">
           <div className="relative flex h-32 w-32 items-center justify-center">
             <svg className="h-32 w-32 -rotate-90" viewBox="0 0 128 128">
               <circle
@@ -257,7 +257,7 @@ export function FocusTimerPanel({
                 cy="64"
                 r={radius}
                 fill="none"
-                stroke="rgba(145,166,154,0.18)"
+                stroke="var(--df-ring-track)"
                 strokeWidth="8"
               />
               <motion.circle
@@ -265,23 +265,24 @@ export function FocusTimerPanel({
                 cy="64"
                 r={radius}
                 fill="none"
-                stroke="#39E58C"
+                stroke="var(--df-accent)"
                 strokeWidth="8"
                 strokeLinecap="round"
                 strokeDasharray={circumference}
                 initial={{ strokeDashoffset: circumference }}
                 animate={{ strokeDashoffset: strokeOffset }}
                 transition={{ duration: 0.35, ease: 'easeOut' }}
+                className="df-accent-ring-glow"
               />
             </svg>
             <div className="absolute text-center">
               <span
                 data-testid="focus-timer-clock"
-                className="font-display text-2xl font-bold tracking-tight text-[#F0F7F2] tabular-nums"
+                className="font-display text-2xl font-bold tracking-tight text-df-ink tabular-nums"
               >
                 {formatClock(timer.remainingSeconds)}
               </span>
-              <p className="text-[10px] font-medium uppercase tracking-wider text-[#91A69A]">
+              <p className="text-[10px] font-medium uppercase tracking-wider text-df-muted">
                 {timer.remainingSeconds === 0
                   ? 'Finished'
                   : timer.isRunning
@@ -300,8 +301,8 @@ export function FocusTimerPanel({
                 onClick={() => handleSetDurationMinutes(mins)}
                 className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium tabular-nums transition ${
                   timer.totalSeconds === mins * 60
-                    ? 'border-[#39E58C]/40 bg-[#39E58C]/12 text-[#8AF0BA]'
-                    : 'border-[rgba(110,220,160,0.12)] bg-[#102019] text-[#91A69A] hover:border-[#39E58C]/25'
+                    ? 'border-df-accent/40 bg-df-accent/12 text-df-accent-text'
+                    : 'border-df-line bg-df-elevated text-df-muted hover:border-df-accent/25'
                 }`}
               >
                 {mins}m
@@ -311,7 +312,7 @@ export function FocusTimerPanel({
               <button
                 type="button"
                 onClick={() => handleSetDurationMinutes(activeTask.estimatedMinutes)}
-                className="rounded-lg border border-[rgba(110,220,160,0.12)] bg-[#102019] px-2.5 py-1 text-[11px] font-medium text-[#91A69A] hover:border-[#39E58C]/25"
+                className="rounded-lg border border-df-line bg-df-elevated px-2.5 py-1 text-[11px] font-medium text-df-muted hover:border-df-accent/25"
               >
                 Task ({formatDuration(activeTask.estimatedMinutes)})
               </button>
@@ -334,7 +335,7 @@ export function FocusTimerPanel({
             type="button"
             aria-label="Reset timer"
             onClick={handleReset}
-            className="inline-flex items-center justify-center rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#102019] px-3 py-2.5 text-[#91A69A] transition hover:bg-[#0B1712] hover:text-[#F0F7F2]"
+            className="inline-flex items-center justify-center rounded-xl border border-df-line bg-df-elevated px-3 py-2.5 text-df-muted transition hover:bg-df-inset hover:text-df-ink"
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
@@ -345,16 +346,16 @@ export function FocusTimerPanel({
             type="button"
             disabled={isBusy}
             onClick={() => void handleCompleteFocusedTask()}
-            className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#39E58C]/25 bg-[#39E58C]/12 px-3 py-2 text-xs font-semibold text-[#8AF0BA] transition hover:bg-[#39E58C]/20 disabled:opacity-50"
+            className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-df-accent/25 bg-df-accent/12 px-3 py-2 text-xs font-semibold text-df-accent-text transition hover:bg-df-accent/20 disabled:opacity-50"
           >
             <CheckCircle2 className="h-3.5 w-3.5" />
             <span>Complete Task &amp; Log</span>
           </button>
         )}
 
-        <div className="mt-3 flex items-center justify-between border-t border-[rgba(110,220,160,0.1)] pt-3 text-[11px] text-[#91A69A]">
+        <div className="mt-3 flex items-center justify-between border-t border-df-line pt-3 text-[11px] text-df-muted">
           <span>Completed sessions today</span>
-          <span className="font-semibold text-[#F0F7F2] tabular-nums">
+          <span className="font-semibold text-df-ink tabular-nums">
             {completedSessionsToday}
           </span>
         </div>
@@ -362,19 +363,19 @@ export function FocusTimerPanel({
 
       {/* Shortcut Card to Smart Planner */}
       <section className="df-card df-card-hover rounded-2xl p-4">
-        <h3 className="font-display text-sm font-semibold text-[#F0F7F2]">
+        <h3 className="font-display text-sm font-semibold text-df-ink">
           Need a Full Timetable?
         </h3>
-        <p className="mt-1 text-xs text-[#91A69A]">
+        <p className="mt-1 text-xs text-df-muted">
           Adjust weekday hours, fixed commitments, and task splitting inside Smart Planner.
         </p>
         <button
           type="button"
           onClick={onOpenSmartPlanner}
-          className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-3 py-2 text-xs font-semibold text-[#F0F7F2] transition hover:border-[#39E58C]/40 hover:bg-[#152920]"
+          className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-df-line bg-df-inset px-3 py-2 text-xs font-semibold text-df-ink transition hover:border-df-accent/40 hover:bg-df-elevated"
         >
           <span>Open Smart Planner</span>
-          <ArrowRight className="h-3.5 w-3.5 text-[#39E58C]" />
+          <ArrowRight className="h-3.5 w-3.5 text-df-accent" />
         </button>
       </section>
     </aside>

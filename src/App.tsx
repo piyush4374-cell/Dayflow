@@ -1,13 +1,16 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertCircle, CheckCircle2, Loader2, X } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { addDaysIso, minutesToTime, timeToMinutes } from '../shared/time';
+import { DEFAULT_THEME_PREFERENCES } from '../shared/themes';
 import type {
+  AmbientThemeId,
   CreateFixedCommitmentInput,
   CreateStudyTaskInput,
   PlannerBootstrapState,
   PlanningMode,
   ScheduledSession,
+  ThemePreferences,
   UnscheduledTaskReason,
   Weekday,
   WeekdayAvailability,
@@ -17,15 +20,22 @@ import { InsightsColumn } from './components/InsightsColumn';
 import { MyDayPage } from './components/MyDayPage';
 import { OverviewPage } from './components/OverviewPage';
 import { SessionEditorModal, type SessionModalState } from './components/SessionEditorModal';
+import { SettingsPage } from './components/SettingsPage';
 import { SidebarNav, type AppPage } from './components/SidebarNav';
 import { TaskStudioColumn } from './components/TaskStudioColumn';
 import { TimetableCanvas, type TimetableView } from './components/TimetableCanvas';
 import { plannerApi } from './lib/api';
+import {
+  applyThemePreferences,
+  loadCachedThemePreferences,
+  saveCachedThemePreferences,
+} from './lib/themeEngine';
 
 function readInitialPage(): AppPage {
   if (typeof window !== 'undefined') {
     if (window.location.hash === '#smart-planner') return 'smart-planner';
     if (window.location.hash === '#my-day') return 'my-day';
+    if (window.location.hash === '#settings') return 'settings';
   }
   return 'overview';
 }
@@ -33,6 +43,17 @@ function readInitialPage(): AppPage {
 interface ToastMessage {
   kind: 'success' | 'error';
   text: string;
+}
+
+function AmbientStage() {
+  return (
+    <div className="df-ambient-canvas" aria-hidden="true">
+      <div className="df-ambient-bloom df-ambient-bloom--workspace" />
+      <div className="df-ambient-bloom df-ambient-bloom--canopy" />
+      <div className="df-ambient-bloom df-ambient-bloom--depth" />
+      <div className="df-ambient-vignette" />
+    </div>
+  );
 }
 
 export function App() {
@@ -44,6 +65,28 @@ export function App() {
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
   const [modal, setModal] = useState<SessionModalState>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [savedThemePreferences, setSavedThemePreferences] = useState<ThemePreferences>(
+    loadCachedThemePreferences
+  );
+  const savedThemePrefsRef = useRef<ThemePreferences>(savedThemePreferences);
+  const themeSaveSeqRef = useRef(0);
+  const [previewThemeId, setPreviewThemeId] = useState<AmbientThemeId | null>(null);
+
+  useEffect(() => {
+    savedThemePrefsRef.current = savedThemePreferences;
+  }, [savedThemePreferences]);
+
+  const activeThemePreferences = useMemo<ThemePreferences>(
+    () =>
+      previewThemeId
+        ? { ...savedThemePreferences, themeId: previewThemeId }
+        : savedThemePreferences,
+    [savedThemePreferences, previewThemeId]
+  );
+
+  useEffect(() => {
+    applyThemePreferences(activeThemePreferences);
+  }, [activeThemePreferences]);
 
   const handleNavigate = useCallback((page: AppPage) => {
     setActivePage(page);
@@ -74,6 +117,10 @@ export function App() {
     try {
       const data = await plannerApi.fetchState();
       setState(data);
+      if (data.themePreferences) {
+        setSavedThemePreferences(data.themePreferences);
+        saveCachedThemePreferences(data.themePreferences);
+      }
       if (data.planningMode === 'weekly') {
         setView('weekly');
       }
@@ -122,6 +169,60 @@ export function App() {
       setView('timeline');
     }
     await runAction(() => plannerApi.updatePreferences({ planningMode: mode }));
+  };
+
+  const handlePersistThemePreferences = async (
+    patch: Partial<ThemePreferences>,
+    successMsg?: string
+  ) => {
+    const previous = savedThemePrefsRef.current;
+    const nextPrefs: ThemePreferences = {
+      ...previous,
+      ...patch,
+    };
+    const seq = ++themeSaveSeqRef.current;
+    savedThemePrefsRef.current = nextPrefs;
+    setSavedThemePreferences(nextPrefs);
+    saveCachedThemePreferences(nextPrefs);
+    if (patch.themeId) {
+      setPreviewThemeId(null);
+    }
+    try {
+      const res = await plannerApi.updatePreferences({ themePreferences: patch });
+      if (seq === themeSaveSeqRef.current) {
+        savedThemePrefsRef.current = res.state.themePreferences;
+        setSavedThemePreferences(res.state.themePreferences);
+        saveCachedThemePreferences(res.state.themePreferences);
+        setState(res.state);
+      }
+      if (successMsg) showToast('success', successMsg);
+    } catch (err) {
+      if (seq === themeSaveSeqRef.current) {
+        savedThemePrefsRef.current = previous;
+        setSavedThemePreferences(previous);
+        saveCachedThemePreferences(previous);
+      }
+      showToast('error', (err as Error).message || 'Failed to save theme settings.');
+    }
+  };
+
+  const handleApplyTheme = async (themeId: AmbientThemeId) => {
+    await handlePersistThemePreferences(
+      { themeId },
+      'Theme applied and saved to DAYFLOW.'
+    );
+  };
+
+  const handleUpdateAmbient = async (patch: Partial<Omit<ThemePreferences, 'themeId'>>) => {
+    await handlePersistThemePreferences(patch);
+  };
+
+  const handleResetTheme = async () => {
+    setPreviewThemeId(null);
+    await handlePersistThemePreferences(
+      DEFAULT_THEME_PREFERENCES,
+      'Reset to default Emerald Galaxy theme.'
+    );
   };
 
   const handleGenerate = async () => {
@@ -389,14 +490,15 @@ export function App() {
 
   if (isLoading || !state) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#07110E] p-6">
-        <div className="df-card flex flex-col items-center gap-3 rounded-2xl px-8 py-6 text-center">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#39E58C] text-[#07110E] shadow-sm shadow-emerald-600/25">
+      <div className="relative flex min-h-screen items-center justify-center p-6">
+        <AmbientStage />
+        <div className="df-card relative z-10 flex flex-col items-center gap-3 rounded-2xl px-8 py-6 text-center">
+          <div className="df-btn-primary flex h-10 w-10 items-center justify-center rounded-xl">
             <Loader2 className="h-5 w-5 animate-spin" />
           </div>
           <div>
-            <p className="font-display text-sm font-semibold text-[#F0F7F2]">Loading DAYFLOW</p>
-            <p className="mt-0.5 text-xs text-[#91A69A]">
+            <p className="font-display text-sm font-semibold text-df-ink">Loading DAYFLOW</p>
+            <p className="mt-0.5 text-xs text-df-muted">
               Syncing tasks, timetable, and focus history…
             </p>
           </div>
@@ -410,7 +512,9 @@ export function App() {
   ).length;
 
   return (
-    <div className="min-h-screen text-[#F0F7F2] lg:flex">
+    <div className="relative min-h-screen overflow-x-clip text-df-ink">
+      <AmbientStage />
+      <div className="relative z-10 min-h-screen lg:flex">
       <SidebarNav
         activePage={activePage}
         taskCount={state.tasks.length}
@@ -439,22 +543,23 @@ export function App() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.97 }}
               transition={{ duration: 0.18, ease: 'easeOut' }}
-              className="fixed right-5 bottom-5 z-50 flex max-w-sm items-center gap-2.5 rounded-2xl border bg-[#102019] px-4 py-3 text-xs font-medium shadow-[0_12px_32px_-8px_rgba(20,23,26,0.18)]"
+              className="df-modal-glass fixed right-5 bottom-5 z-50 flex max-w-sm items-center gap-2.5 rounded-2xl px-4 py-3 text-xs font-medium"
               style={{
-                borderColor: toast.kind === 'error' ? 'rgba(244,63,94,0.35)' : 'rgba(57,229,140,0.32)',
+                borderColor:
+                  toast.kind === 'error' ? 'var(--df-danger-border)' : 'var(--df-border-active)',
               }}
             >
               {toast.kind === 'error' ? (
-                <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+                <AlertCircle className="h-4 w-4 shrink-0 text-[var(--df-danger-text)]" />
               ) : (
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#39E58C]" />
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-df-accent" />
               )}
-              <span className="text-[#F0F7F2]">{toast.text}</span>
+              <span className="text-df-ink">{toast.text}</span>
               <button
                 type="button"
                 aria-label="Dismiss notification"
                 onClick={() => setToast(null)}
-                className="ml-1 rounded-md p-0.5 text-[#91A69A]/85 transition hover:bg-[#152920] hover:text-[#F0F7F2]"
+                className="ml-1 rounded-md p-0.5 text-df-muted/85 transition hover:bg-df-elevated hover:text-df-ink"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -491,6 +596,17 @@ export function App() {
                 onRescheduleUnfinished={handleGenerate}
                 onEditSession={(session) => setModal({ mode: 'edit', session })}
                 onOpenSmartPlanner={() => handleNavigate('smart-planner')}
+              />
+            ) : activePage === 'settings' ? (
+              <SettingsPage
+                savedThemePreferences={savedThemePreferences}
+                activeThemePreferences={activeThemePreferences}
+                isBusy={isBusy}
+                onPreviewTheme={(themeId) => setPreviewThemeId(themeId)}
+                onRevertPreview={() => setPreviewThemeId(null)}
+                onApplyTheme={handleApplyTheme}
+                onUpdateAmbient={handleUpdateAmbient}
+                onResetDefault={handleResetTheme}
               />
             ) : (
               /* Three-Column Soft Minimal DAYFLOW Smart Planner Workspace */
@@ -601,6 +717,7 @@ export function App() {
         }}
         onDeleteSession={handleDeleteSessionOnly}
       />
+      </div>
     </div>
   );
 }

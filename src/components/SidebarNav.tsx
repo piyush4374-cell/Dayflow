@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
-import { CalendarCheck2, LayoutDashboard, Sun } from 'lucide-react';
+import { CalendarCheck2, LayoutDashboard, Settings, Sun } from 'lucide-react';
 
-export type AppPage = 'overview' | 'my-day' | 'smart-planner';
+export type AppPage = 'overview' | 'my-day' | 'smart-planner' | 'settings';
 
 interface SidebarNavProps {
   activePage: AppPage;
@@ -36,12 +36,21 @@ const NAV_ITEMS: Array<{
   },
 ];
 
+const SETTINGS_ITEM = {
+  id: 'settings' as AppPage,
+  label: 'Settings',
+  description: 'Appearance & themes',
+  Icon: Settings,
+};
+
+const ALL_MOBILE_ITEMS = [...NAV_ITEMS, SETTINGS_ITEM];
+
 function DayflowBrandMark({ size = 'md' }: { size?: 'sm' | 'md' }) {
   const box = size === 'sm' ? 'h-8 w-8 rounded-[9px]' : 'h-10 w-10 rounded-[12px]';
   const svg = size === 'sm' ? 'h-[18px] w-[18px]' : 'h-5 w-5';
   return (
     <div
-      className={`flex shrink-0 items-center justify-center border border-[#39E58C]/25 bg-[#152920] text-[#F0F7F2] shadow-[inset_0_1px_0_rgba(240,247,242,0.12),0_0_22px_-8px_rgba(57,229,140,0.5)] ${box}`}
+      className={`flex shrink-0 items-center justify-center border border-df-accent/30 bg-df-elevated text-df-ink shadow-[inset_0_1px_0_var(--df-specular-top),0_0_22px_-8px_rgba(var(--df-accent-rgb),var(--df-glow-nav-alpha))] ${box}`}
     >
       <svg
         viewBox="0 0 24 24"
@@ -58,11 +67,11 @@ function DayflowBrandMark({ size = 'md' }: { size?: 'sm' | 'md' }) {
         />
         <path
           d="M11 17.5h8"
-          stroke="#39E58C"
+          stroke="var(--df-accent)"
           strokeWidth="2.2"
           strokeLinecap="round"
         />
-        <circle cx="6.2" cy="17.5" r="1.4" fill="#20B978" />
+        <circle cx="6.2" cy="17.5" r="1.4" fill="var(--df-accent-2)" />
       </svg>
     </div>
   );
@@ -77,27 +86,27 @@ export function SidebarNav({
   return (
     <>
       {/* Desktop Dark Translucent Sidebar */}
-      <aside className="hidden lg:flex lg:w-[244px] lg:shrink-0 lg:flex-col lg:border-r lg:border-[rgba(110,220,160,0.12)] lg:bg-[#0B1712]/88 lg:backdrop-blur-md">
+      <aside className="df-sidebar-glass hidden lg:flex lg:w-[244px] lg:shrink-0 lg:flex-col lg:border-r">
         <div className="sticky top-0 flex h-screen flex-col justify-between px-4 py-5">
           <div className="space-y-8">
             {/* Brand Lockup */}
             <div className="flex items-center gap-3 px-1.5">
               <DayflowBrandMark />
               <div className="min-w-0">
-                <div className="font-display text-[17px] leading-none font-bold tracking-[-0.03em] text-[#F0F7F2]">
+                <div className="font-display text-[17px] leading-none font-bold tracking-[-0.03em] text-df-ink">
                   DAYFLOW
                 </div>
-                <p className="mt-1 font-mono text-[10px] tracking-[0.14em] uppercase text-[#91A69A]">
+                <p className="mt-1 font-mono text-[10px] tracking-[0.14em] uppercase text-df-muted">
                   Study OS
                 </p>
               </div>
             </div>
 
-            <div className="h-px bg-[rgba(110,220,160,0.1)]" />
+            <div className="h-px bg-df-line" />
 
             {/* Primary Navigation */}
             <nav aria-label="Primary navigation" className="space-y-1.5">
-              <p className="px-2.5 pb-1 font-mono text-[10px] font-medium tracking-[0.14em] uppercase text-[#91A69A]/75">
+              <p className="px-2.5 pb-1 font-mono text-[10px] font-medium tracking-[0.14em] uppercase text-df-muted/75">
                 Navigate
               </p>
               {NAV_ITEMS.map(({ id, label, description, Icon }) => {
@@ -110,30 +119,30 @@ export function SidebarNav({
                     onClick={() => onNavigate(id)}
                     className={`group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors duration-150 ${
                       active
-                        ? 'text-[#F0F7F2]'
-                        : 'text-[#91A69A] hover:bg-[#152920]/60 hover:text-[#F0F7F2]'
+                        ? 'text-df-ink'
+                        : 'text-df-muted hover:bg-df-elevated hover:text-df-ink'
                     }`}
                   >
                     {active && (
                       <motion.span
                         layoutId="sidebar-active-bg"
                         transition={{ type: 'spring', stiffness: 440, damping: 34 }}
-                        className="absolute inset-0 rounded-xl border border-[#39E58C]/25 bg-[#152920] shadow-[inset_0_1px_0_rgba(240,247,242,0.06),0_0_24px_-12px_rgba(57,229,140,0.45)]"
+                        className="df-nav-active absolute inset-0 rounded-xl"
                       />
                     )}
                     {active && (
                       <motion.span
                         layoutId="sidebar-active-bar"
                         transition={{ type: 'spring', stiffness: 440, damping: 34 }}
-                        className="absolute top-2.5 bottom-2.5 left-0 w-[3px] rounded-full bg-[#39E58C] shadow-[0_0_10px_rgba(57,229,140,0.75)]"
+                        className="df-nav-bar absolute top-2.5 bottom-2.5 left-0 w-[3px] rounded-full"
                       />
                     )}
 
                     <div
                       className={`relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition-all duration-150 ${
                         active
-                          ? 'border-[#39E58C]/30 bg-[#39E58C]/12 text-[#39E58C]'
-                          : 'border-[rgba(110,220,160,0.1)] bg-[#102019] text-[#91A69A] group-hover:border-[#39E58C]/25 group-hover:text-[#F0F7F2]'
+                          ? 'border-df-accent/38 bg-df-accent/14 text-df-accent shadow-[0_0_16px_-4px_rgba(var(--df-accent-rgb),var(--df-glow-ring-alpha))]'
+                          : 'border-df-line bg-df-inset text-df-muted group-hover:border-df-accent/28 group-hover:text-df-ink'
                       }`}
                     >
                       <Icon className="h-3.5 w-3.5" />
@@ -145,7 +154,7 @@ export function SidebarNav({
                       </div>
                       <div
                         className={`truncate text-[10.5px] transition-colors ${
-                          active ? 'text-[#91A69A]' : 'text-[#91A69A]/70'
+                          active ? 'text-df-muted' : 'text-df-muted/70'
                         }`}
                       >
                         {description}
@@ -157,32 +166,89 @@ export function SidebarNav({
             </nav>
           </div>
 
-          {/* Open-Canvas Sync Ledger */}
-          <div className="border-t border-[rgba(110,220,160,0.12)] px-1.5 pt-4 text-[11px]">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-[10px] tracking-[0.12em] uppercase text-[#91A69A]">
-                SQLite Sync
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-[10.5px] font-medium text-[#39E58C]">
-                <span className="relative flex h-2 w-2" aria-hidden="true">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#39E58C] opacity-55" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#39E58C]" />
-                </span>
-                Live
-              </span>
+          {/* Bottom Settings Link + Open-Canvas Sync Ledger */}
+          <div className="space-y-4">
+            <div className="border-t border-df-line pt-3">
+              {(() => {
+                const { id, label, description, Icon } = SETTINGS_ITEM;
+                const active = activePage === id;
+                return (
+                  <button
+                    type="button"
+                    aria-current={active ? 'page' : undefined}
+                    onClick={() => onNavigate(id)}
+                    className={`group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors duration-150 ${
+                      active
+                        ? 'text-df-ink'
+                        : 'text-df-muted hover:bg-df-elevated hover:text-df-ink'
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="sidebar-active-bg"
+                        transition={{ type: 'spring', stiffness: 440, damping: 34 }}
+                        className="df-nav-active absolute inset-0 rounded-xl"
+                      />
+                    )}
+                    {active && (
+                      <motion.span
+                        layoutId="sidebar-active-bar"
+                        transition={{ type: 'spring', stiffness: 440, damping: 34 }}
+                        className="df-nav-bar absolute top-2.5 bottom-2.5 left-0 w-[3px] rounded-full"
+                      />
+                    )}
+                    <div
+                      className={`relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition-all duration-150 ${
+                        active
+                          ? 'border-df-accent/38 bg-df-accent/14 text-df-accent shadow-[0_0_16px_-4px_rgba(var(--df-accent-rgb),var(--df-glow-ring-alpha))]'
+                          : 'border-df-line bg-df-inset text-df-muted group-hover:border-df-accent/28 group-hover:text-df-ink'
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                    </div>
+                    <div className="relative z-10 min-w-0">
+                      <div className="truncate font-display text-[13px] font-semibold tracking-[-0.01em]">
+                        {label}
+                      </div>
+                      <div
+                        className={`truncate text-[10.5px] transition-colors ${
+                          active ? 'text-df-muted' : 'text-df-muted/70'
+                        }`}
+                      >
+                        {description}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })()}
             </div>
-            <div className="mt-3 grid grid-cols-2 gap-3 tabular-nums">
-              <div>
-                <p className="font-display text-lg leading-none font-bold text-[#F0F7F2]">
-                  {taskCount}
-                </p>
-                <p className="mt-1 text-[10.5px] text-[#91A69A]">Queued</p>
+
+            <div className="border-t border-df-line px-1.5 pt-4 text-[11px]">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[10px] tracking-[0.12em] uppercase text-df-muted">
+                  SQLite Sync
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-[10.5px] font-medium text-df-accent">
+                  <span className="relative flex h-2 w-2" aria-hidden="true">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-df-accent opacity-55" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-df-accent" />
+                  </span>
+                  Live
+                </span>
               </div>
-              <div className="border-l border-[rgba(110,220,160,0.12)] pl-3">
-                <p className="font-display text-lg leading-none font-bold text-[#39E58C]">
-                  {todaySessionCount}
-                </p>
-                <p className="mt-1 text-[10.5px] text-[#91A69A]">Today</p>
+              <div className="mt-3 grid grid-cols-2 gap-3 tabular-nums">
+                <div>
+                  <p className="font-display text-lg leading-none font-bold text-df-ink">
+                    {taskCount}
+                  </p>
+                  <p className="mt-1 text-[10.5px] text-df-muted">Queued</p>
+                </div>
+                <div className="border-l border-df-line pl-3">
+                  <p className="font-display text-lg leading-none font-bold text-df-accent">
+                    {todaySessionCount}
+                  </p>
+                  <p className="mt-1 text-[10.5px] text-df-muted">Today</p>
+                </div>
               </div>
             </div>
           </div>
@@ -192,16 +258,16 @@ export function SidebarNav({
       {/* Mobile / Tablet Compact Top Navigation Strip */}
       <nav
         aria-label="Mobile navigation"
-        className="flex flex-wrap items-center justify-between gap-2 border-b border-[rgba(110,220,160,0.12)] bg-[#0B1712]/95 px-3 py-2.5 backdrop-blur-md lg:hidden"
+        className="df-sidebar-glass flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2.5 lg:hidden"
       >
         <div className="flex items-center gap-2">
           <DayflowBrandMark size="sm" />
-          <span className="font-display text-sm font-bold tracking-[-0.03em] text-[#F0F7F2]">
+          <span className="font-display text-sm font-bold tracking-[-0.03em] text-df-ink">
             DAYFLOW
           </span>
         </div>
-        <div className="inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#102019] p-0.5">
-          {NAV_ITEMS.map(({ id, label, Icon }) => {
+        <div className="df-surface-inset inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-xl p-0.5">
+          {ALL_MOBILE_ITEMS.map(({ id, label, Icon }) => {
             const active = activePage === id;
             return (
               <button
@@ -210,17 +276,17 @@ export function SidebarNav({
                 aria-current={active ? 'page' : undefined}
                 onClick={() => onNavigate(id)}
                 className={`relative inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
-                  active ? 'text-[#F0F7F2]' : 'text-[#91A69A] hover:text-[#F0F7F2]'
+                  active ? 'text-df-ink' : 'text-df-muted hover:text-df-ink'
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId="mobile-nav-active-bg"
                     transition={{ type: 'spring', stiffness: 440, damping: 34 }}
-                    className="absolute inset-0 rounded-lg border border-[#39E58C]/25 bg-[#152920]"
+                    className="df-nav-active absolute inset-0 rounded-lg"
                   />
                 )}
-                <Icon className={`relative z-10 h-3.5 w-3.5 ${active ? 'text-[#39E58C]' : ''}`} />
+                <Icon className={`relative z-10 h-3.5 w-3.5 ${active ? 'text-df-accent' : ''}`} />
                 <span className="relative z-10">{label}</span>
               </button>
             );

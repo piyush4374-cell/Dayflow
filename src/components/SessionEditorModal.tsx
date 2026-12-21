@@ -136,25 +136,25 @@ export function SessionEditorModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[3px]"
+          className="df-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
         >
           <motion.div
             initial={{ opacity: 0, y: 12, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.97 }}
             transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-            className="w-full max-w-md rounded-2xl border border-[rgba(110,220,160,0.14)] bg-[#102019] p-5 shadow-[0_24px_60px_-16px_rgba(20,23,26,0.28)]"
+            className="df-modal-glass w-full max-w-md rounded-2xl p-5"
           >
             <div className="mb-4 flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#39E58C]/12 text-[#39E58C]">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-df-accent/12 text-df-accent">
                   <CalendarClock className="h-4 w-4" />
                 </div>
                 <div>
-                  <h3 className="font-display text-base font-semibold text-[#F0F7F2]">
+                  <h3 className="font-display text-base font-semibold text-df-ink">
                     {modal.mode === 'edit' ? 'Edit & Move Session' : 'Schedule Unscheduled Task'}
                   </h3>
-                  <p className="text-xs text-[#91A69A]">
+                  <p className="text-xs text-df-muted">
                     {modal.mode === 'edit'
                       ? 'Adjust date, time window, notes, or status'
                       : `Place "${modal.task.title}" onto an open slot`}
@@ -165,14 +165,14 @@ export function SessionEditorModal({
                 type="button"
                 aria-label="Close modal"
                 onClick={onClose}
-                className="rounded-lg p-1 text-[#91A69A] transition hover:bg-[#0B1712] hover:text-[#F0F7F2]"
+                className="rounded-lg p-1 text-df-muted transition hover:bg-df-inset hover:text-df-ink"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             {error && (
-              <div className="mb-3 rounded-xl border border-rose-400/25 bg-rose-500/12 px-3 py-2 text-xs text-rose-200">
+              <div className="mb-3 rounded-xl border df-danger-box px-3 py-2 text-xs text-[var(--df-danger-text)]">
                 {error}
               </div>
             )}
@@ -180,7 +180,7 @@ export function SessionEditorModal({
             <form onSubmit={handleSubmit} className="space-y-3.5">
               {modal.mode === 'edit' && (
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-[#91A69A]">
+                  <label className="mb-1 block text-xs font-medium text-df-muted">
                     Session Title
                   </label>
                   <input
@@ -188,41 +188,41 @@ export function SessionEditorModal({
                     required
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-3 py-2 text-sm text-[#F0F7F2] focus:border-[#39E58C] focus:bg-[#102019] focus:outline-none"
+                    className="w-full rounded-xl border border-df-line bg-df-inset px-3 py-2 text-sm text-df-ink focus:border-df-accent focus:bg-df-elevated focus:outline-none"
                   />
                 </div>
               )}
 
               <div className="grid grid-cols-3 gap-2.5">
                 <div className="col-span-3 sm:col-span-1">
-                  <label className="mb-1 block text-xs font-medium text-[#91A69A]">Date</label>
+                  <label className="mb-1 block text-xs font-medium text-df-muted">Date</label>
                   <input
                     type="date"
                     required
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-2.5 py-2 text-xs text-[#F0F7F2] focus:border-[#39E58C] focus:bg-[#102019] focus:outline-none"
+                    className="w-full rounded-xl border border-df-line bg-df-inset px-2.5 py-2 text-xs text-df-ink focus:border-df-accent focus:bg-df-elevated focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-[#91A69A]">Start</label>
+                  <label className="mb-1 block text-xs font-medium text-df-muted">Start</label>
                   <input
                     type="time"
                     required
                     value={startTime}
                     onChange={(e) => handleStartTimeChange(e.target.value)}
-                    className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-2.5 py-2 text-xs text-[#F0F7F2] focus:border-[#39E58C] focus:bg-[#102019] focus:outline-none"
+                    className="w-full rounded-xl border border-df-line bg-df-inset px-2.5 py-2 text-xs text-df-ink focus:border-df-accent focus:bg-df-elevated focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-[#91A69A]">End</label>
+                  <label className="mb-1 block text-xs font-medium text-df-muted">End</label>
                   <input
                     type="time"
                     required
                     disabled={modal.mode === 'add-unscheduled'}
                     value={endTime}
                     onChange={(e) => setEndTime(e.target.value)}
-                    className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-2.5 py-2 text-xs text-[#F0F7F2] focus:border-[#39E58C] focus:bg-[#102019] focus:outline-none disabled:opacity-65"
+                    className="w-full rounded-xl border border-df-line bg-df-inset px-2.5 py-2 text-xs text-df-ink focus:border-df-accent focus:bg-df-elevated focus:outline-none disabled:opacity-65"
                   />
                 </div>
               </div>
@@ -230,11 +230,11 @@ export function SessionEditorModal({
               {modal.mode === 'edit' && (
                 <>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-[#91A69A]">Status</label>
+                    <label className="mb-1 block text-xs font-medium text-df-muted">Status</label>
                     <select
                       value={status}
                       onChange={(e) => setStatus(e.target.value as ScheduledSession['status'])}
-                      className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-3 py-2 text-xs font-medium text-[#F0F7F2] focus:border-[#39E58C] focus:bg-[#102019] focus:outline-none"
+                      className="w-full rounded-xl border border-df-line bg-df-inset px-3 py-2 text-xs font-medium text-df-ink focus:border-df-accent focus:bg-df-elevated focus:outline-none"
                     >
                       <option value="planned">Planned</option>
                       <option value="completed">Completed</option>
@@ -243,13 +243,13 @@ export function SessionEditorModal({
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-[#91A69A]">Notes</label>
+                    <label className="mb-1 block text-xs font-medium text-df-muted">Notes</label>
                     <textarea
                       rows={2}
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
                       placeholder="Focus notes or materials..."
-                      className="w-full rounded-xl border border-[rgba(110,220,160,0.12)] bg-[#0B1712] px-3 py-2 text-xs text-[#F0F7F2] focus:border-[#39E58C] focus:bg-[#102019] focus:outline-none"
+                      className="w-full rounded-xl border border-df-line bg-df-inset px-3 py-2 text-xs text-df-ink focus:border-df-accent focus:bg-df-elevated focus:outline-none"
                     />
                   </div>
                 </>
@@ -262,7 +262,7 @@ export function SessionEditorModal({
                       type="button"
                       disabled={isBusy}
                       onClick={handleAutoPlace}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#39E58C]/25 bg-[#39E58C]/12 px-3 py-2 text-xs font-medium text-[#39E58C] transition hover:bg-[#39E58C]/20 disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-df-accent/25 bg-df-accent/12 px-3 py-2 text-xs font-medium text-df-accent transition hover:bg-df-accent/20 disabled:opacity-50"
                     >
                       <Sparkles className="h-3.5 w-3.5" />
                       <span>Auto-Find Open Slot</span>
@@ -277,7 +277,7 @@ export function SessionEditorModal({
                         await onDeleteSession(modal.session);
                         onClose();
                       }}
-                      className="inline-flex items-center gap-1 rounded-xl border border-rose-400/25 bg-rose-500/12 px-2.5 py-2 text-xs font-medium text-rose-300 transition hover:bg-rose-500/150/20 disabled:opacity-50"
+                      className="df-danger-box inline-flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-medium text-[var(--df-danger-text)] transition hover:brightness-110 disabled:opacity-50"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                       <span>Delete</span>
@@ -289,14 +289,14 @@ export function SessionEditorModal({
                   <button
                     type="button"
                     onClick={onClose}
-                    className="rounded-xl border border-[rgba(110,220,160,0.12)] px-3.5 py-2 text-xs font-medium text-[#91A69A] hover:bg-[#0B1712]"
+                    className="rounded-xl border border-df-line px-3.5 py-2 text-xs font-medium text-df-muted hover:bg-df-inset"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isBusy}
-                    className="rounded-xl bg-[#39E58C] px-4 py-2 text-xs font-semibold text-[#07110E] transition hover:bg-[#55EDA0] disabled:opacity-50"
+                    className="df-btn-primary rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-50"
                   >
                     {modal.mode === 'edit' ? 'Save Changes' : 'Place Session'}
                   </button>

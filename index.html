@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -10,8 +10,20 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
       rel="stylesheet"
     />
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('dayflow_theme_prefs_v1');
+          var parsed = raw ? JSON.parse(raw) : null;
+          var mode = parsed && (parsed.themeId === 'arctic' || parsed.themeId === 'minimal') ? 'light' : 'dark';
+          if (parsed && parsed.themeId) document.documentElement.dataset.theme = parsed.themeId;
+          document.documentElement.dataset.themeMode = mode;
+          document.documentElement.style.colorScheme = mode;
+        } catch (_) {}
+      })();
+    </script>
   </head>
-  <body class="bg-[#07110E] text-[#F0F7F2] antialiased selection:bg-[#39E58C]/25 selection:text-[#F0F7F2]">
+  <body class="bg-df-deep text-df-ink antialiased selection:bg-df-accent/25 selection:text-df-ink">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

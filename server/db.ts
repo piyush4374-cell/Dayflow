@@ -8,6 +8,7 @@ import {
   generateSchedule,
   validateSessionSlot,
 } from '../shared/scheduler';
+import { DEFAULT_THEME_PREFERENCES, normalizeThemePreferences } from '../shared/themes';
 import { getTodayIsoDate, minutesToTime, timeToMinutes } from '../shared/time';
 import type {
   CompletionHistoryEntry,
@@ -21,6 +22,7 @@ import type {
   ScheduledSession,
   StudyPeriod,
   StudyTask,
+  ThemePreferences,
   UnscheduledTaskReason,
   Weekday,
   WeekdayAvailability,
@@ -363,6 +365,14 @@ export class PlannerDatabase {
     if (!prefMode) {
       this.setPreference('planningMode', 'daily');
     }
+
+    const prefTheme = this.db
+      .prepare("SELECT value_json FROM app_preferences WHERE key = 'themePreferences'")
+      .get() as { value_json: string } | undefined;
+
+    if (!prefTheme) {
+      this.setPreference('themePreferences', DEFAULT_THEME_PREFERENCES);
+    }
   }
 
   private getPreference<T>(key: string, fallback: T): T {
@@ -396,6 +406,10 @@ export class PlannerDatabase {
   }
 
   getBootstrapState(): PlannerBootstrapState {
+    const rawTheme = this.getPreference<Partial<ThemePreferences>>(
+      'themePreferences',
+      DEFAULT_THEME_PREFERENCES
+    );
     return {
       tasks: this.listTasks(),
       availability: this.listAvailability(),
@@ -405,15 +419,33 @@ export class PlannerDatabase {
       completionHistory: this.listCompletionHistory(50),
       planningDate: this.getPreference('planningDate', getTodayIsoDate()),
       planningMode: this.getPreference<PlanningMode>('planningMode', 'daily'),
+      themePreferences: normalizeThemePreferences(rawTheme, DEFAULT_THEME_PREFERENCES),
     };
   }
 
-  updatePreferences(prefs: { planningDate?: string; planningMode?: PlanningMode }): void {
+  updatePreferences(prefs: {
+    planningDate?: string;
+    planningMode?: PlanningMode;
+    themePreferences?: Partial<ThemePreferences>;
+  }): void {
     if (prefs.planningDate) {
       this.setPreference('planningDate', prefs.planningDate);
     }
     if (prefs.planningMode) {
       this.setPreference('planningMode', prefs.planningMode);
+    }
+    if (prefs.themePreferences) {
+      const current = normalizeThemePreferences(
+        this.getPreference<Partial<ThemePreferences>>(
+          'themePreferences',
+          DEFAULT_THEME_PREFERENCES
+        ),
+        DEFAULT_THEME_PREFERENCES
+      );
+      this.setPreference(
+        'themePreferences',
+        normalizeThemePreferences(prefs.themePreferences, current)
+      );
     }
   }
 
