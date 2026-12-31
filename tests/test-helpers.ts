@@ -38,10 +38,18 @@ export function dispatchToExpressApp(
         chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk)));
       }
       const text = Buffer.concat(chunks).toString('utf8');
+      const headers = new Headers();
+      for (const [key, value] of Object.entries(res.getHeaders())) {
+        if (value === undefined) continue;
+        headers.set(key, Array.isArray(value) ? value.join(', ') : String(value));
+      }
+      if (!headers.has('content-type')) {
+        headers.set('content-type', 'application/json');
+      }
       resolve(
         new Response(text || null, {
           status: res.statusCode || 200,
-          headers: { 'Content-Type': 'application/json' },
+          headers,
         })
       );
       return res;

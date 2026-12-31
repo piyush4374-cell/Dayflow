@@ -33,17 +33,30 @@ import {
   saveCachedThemePreferences,
 } from './lib/themeEngine';
 
+function parsePageSlug(raw: string): AppPage | null {
+  const normalized = raw.trim().replace(/^[/#]+|[/]+$/g, '').toLowerCase();
+  if (!normalized || normalized === 'overview') return 'overview';
+  if (normalized === 'smart-planner' || normalized === 'my-timetable') return 'my-timetable';
+  if (normalized === 'my-day') return 'my-day';
+  if (normalized === 'all-tasks') return 'all-tasks';
+  if (normalized === 'dream-corner') return 'dream-corner';
+  if (normalized === 'projects') return 'projects';
+  if (normalized === 'focus') return 'focus';
+  if (normalized === 'analytics') return 'analytics';
+  if (normalized === 'settings') return 'settings';
+  return null;
+}
+
 function readInitialPage(): AppPage {
   if (typeof window !== 'undefined') {
-    const hash = window.location.hash.replace(/^#/, '');
-    if (hash === 'smart-planner' || hash === 'my-timetable') return 'my-timetable';
-    if (hash === 'my-day') return 'my-day';
-    if (hash === 'all-tasks') return 'all-tasks';
-    if (hash === 'dream-corner') return 'dream-corner';
-    if (hash === 'projects') return 'projects';
-    if (hash === 'focus') return 'focus';
-    if (hash === 'analytics') return 'analytics';
-    if (hash === 'settings') return 'settings';
+    if (window.location.hash) {
+      const fromHash = parsePageSlug(window.location.hash);
+      if (fromHash) return fromHash;
+    }
+    if (window.location.pathname && window.location.pathname !== '/') {
+      const fromPath = parsePageSlug(window.location.pathname);
+      if (fromPath) return fromPath;
+    }
   }
   return 'overview';
 }
@@ -104,9 +117,13 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    const onHashChange = () => setActivePage(readInitialPage());
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    const syncFromLocation = () => setActivePage(readInitialPage());
+    window.addEventListener('hashchange', syncFromLocation);
+    window.addEventListener('popstate', syncFromLocation);
+    return () => {
+      window.removeEventListener('hashchange', syncFromLocation);
+      window.removeEventListener('popstate', syncFromLocation);
+    };
   }, []);
 
   const showToast = useCallback((kind: ToastMessage['kind'], text: string) => {
@@ -357,7 +374,7 @@ export function App() {
     <MotionConfig reducedMotion="user">
       <div className="relative min-h-screen overflow-x-clip text-df-ink">
         <AmbientStage />
-        <div className="relative z-10 min-h-screen lg:flex">
+        <div className="relative z-10 min-h-screen md:flex">
           <SidebarNav
             activePage={activePage}
             taskCount={state.tasks.length}

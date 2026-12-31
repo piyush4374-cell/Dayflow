@@ -136,12 +136,12 @@ export function SidebarNav({
 }: SidebarNavProps) {
   return (
     <>
-      {/* Desktop Dark Translucent Sidebar */}
-      <aside className="df-sidebar-glass hidden lg:flex lg:w-[248px] lg:shrink-0 lg:flex-col lg:border-r">
-        <div className="sticky top-0 flex h-screen flex-col justify-between overflow-y-auto px-3.5 py-5">
-          <div className="space-y-5">
+      {/* Desktop & Tablet Dark Translucent Sidebar */}
+      <aside className="df-sidebar-glass hidden md:flex md:w-[220px] lg:w-[244px] md:shrink-0 md:flex-col md:border-r">
+        <div className="sticky top-0 flex h-screen flex-col justify-between overflow-y-auto px-3 py-3.5">
+          <div className="space-y-3">
             {/* Brand Lockup */}
-            <div className="flex items-center gap-3 px-2">
+            <div className="flex items-center gap-2.5 px-2">
               <DayflowBrandMark />
               <div className="min-w-0">
                 <div className="font-display text-[17px] leading-none font-bold tracking-[-0.03em] text-df-ink">
@@ -156,7 +156,7 @@ export function SidebarNav({
             <div className="h-px bg-df-line" />
 
             {/* Single Unified Primary Navigation (9 items, zero duplicates) */}
-            <nav aria-label="Primary navigation" className="space-y-1">
+            <nav aria-label="Primary navigation" className="space-y-0.5">
               <p className="px-2.5 pb-1 font-mono text-[10px] font-medium tracking-[0.14em] uppercase text-df-muted/75">
                 Workspace
               </p>
@@ -169,7 +169,7 @@ export function SidebarNav({
                     type="button"
                     aria-current={active ? 'page' : undefined}
                     onClick={() => onNavigate(id)}
-                    className={`group relative flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors duration-150 ${
+                    className={`group relative flex w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left transition-colors duration-150 ${
                       active
                         ? 'text-df-ink'
                         : 'text-df-muted hover:bg-df-elevated hover:text-df-ink'
@@ -228,7 +228,7 @@ export function SidebarNav({
           </div>
 
           {/* Open-Canvas Sync Ledger */}
-          <div className="mt-5 border-t border-df-line px-2 pt-4 text-[11px]">
+          <div className="mt-3 border-t border-df-line px-2 pt-3 text-[11px]">
             <div className="flex items-center justify-between">
               <span className="font-mono text-[10px] tracking-[0.12em] uppercase text-df-muted">
                 SQLite Sync
@@ -259,10 +259,10 @@ export function SidebarNav({
         </div>
       </aside>
 
-      {/* Mobile / Tablet Compact Top Navigation Strip */}
+      {/* Mobile Compact Top Navigation Strip (wraps cleanly so all 9 items stay visible) */}
       <nav
         aria-label="Mobile navigation"
-        className="df-sidebar-glass flex flex-col gap-2 border-b px-3 py-2.5 lg:hidden"
+        className="df-sidebar-glass flex flex-col gap-2 border-b px-3 py-2.5 md:hidden"
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -275,7 +275,7 @@ export function SidebarNav({
             {taskCount} tasks · {todaySessionCount} slots
           </span>
         </div>
-        <div className="df-surface-inset flex max-w-full items-center gap-0.5 overflow-x-auto rounded-xl p-0.5">
+        <div className="df-surface-inset flex max-w-full flex-wrap items-center gap-1 rounded-xl p-1">
           {SIDEBAR_NAV_ITEMS.map(({ id, label, Icon }) => {
             const active = activePage === id;
             return (
@@ -284,7 +284,7 @@ export function SidebarNav({
                 type="button"
                 aria-current={active ? 'page' : undefined}
                 onClick={() => onNavigate(id)}
-                className={`relative inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
+                className={`relative inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
                   active ? 'text-df-ink' : 'text-df-muted hover:text-df-ink'
                 }`}
               >
@@ -295,7 +295,7 @@ export function SidebarNav({
                     className="df-nav-active absolute inset-0 rounded-lg"
                   />
                 )}
-                <Icon className={`relative z-10 h-3.5 w-3.5 ${active ? 'text-df-accent' : ''}`} />
+                <Icon className={`relative z-10 h-3 w-3 ${active ? 'text-df-accent' : ''}`} />
                 <span className="relative z-10">{label}</span>
               </button>
             );

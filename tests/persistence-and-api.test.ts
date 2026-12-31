@@ -181,6 +181,26 @@ describe('DAYFLOW SQLite Persistence & API Integration', () => {
     }
   });
 
+  it('serves index.html with no-store cache headers so updated sidebar bundles load immediately', async () => {
+    const db = new PlannerDatabase(':memory:');
+    const staticDir = createTempDbPath().replace(/dayflow-test\.db$/, 'public');
+    fs.mkdirSync(staticDir, { recursive: true });
+    fs.writeFileSync(path.join(staticDir, 'index.html'), '<html><body>DAYFLOW</body></html>');
+    const app = createPlannerApp(db, staticDir);
+
+    try {
+      const rootRes = await dispatchToExpressApp(app, 'GET', '/');
+      expect(rootRes.status).toBe(200);
+      expect(rootRes.headers.get('cache-control')).toContain('no-store');
+
+      const routeRes = await dispatchToExpressApp(app, 'GET', '/my-timetable');
+      expect(routeRes.status).toBe(200);
+      expect(routeRes.headers.get('cache-control')).toContain('no-store');
+    } finally {
+      db.close();
+    }
+  });
+
   it('prevents duplicate sessions on repeated regeneration, preserves completion_history FK, cleans stale breaks on move, and handles skipped rescheduling', () => {
     const db = new PlannerDatabase(':memory:');
     try {

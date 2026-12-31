@@ -46,7 +46,8 @@ describe('DAYFLOW UI End-to-End Integration & Refresh Persistence', () => {
       });
 
       const primaryNav = screen.getByRole('navigation', { name: 'Primary navigation' });
-      expect(within(primaryNav).getAllByRole('button').map((b) => b.textContent)).toEqual([
+      const primaryLabels = within(primaryNav).getAllByRole('button').map((b) => b.textContent);
+      expect(primaryLabels).toEqual([
         expect.stringContaining('Overview'),
         expect.stringContaining('My Day'),
         expect.stringContaining('My Timetable'),
@@ -57,32 +58,46 @@ describe('DAYFLOW UI End-to-End Integration & Refresh Persistence', () => {
         expect.stringContaining('Analytics'),
         expect.stringContaining('Settings'),
       ]);
+      expect(primaryLabels.some((t) => t?.includes('Smart Planner'))).toBe(false);
 
-      // Verify Projects Coming Soon, All Tasks, Focus, and Analytics routes work
-      fireEvent.click(within(primaryNav).getByRole('button', { name: /Projects/i }));
+      const mobileNav = screen.getByRole('navigation', { name: 'Mobile navigation' });
+      expect(within(mobileNav).getAllByRole('button')).toHaveLength(9);
+
+      // Verify Projects Coming Soon, All Tasks, Focus, Analytics, Dream Corner, and Settings routes work & update aria-current
+      const projectsBtn = within(primaryNav).getByRole('button', { name: /Projects/i });
+      fireEvent.click(projectsBtn);
       await waitFor(() => {
         expect(screen.getByText('Coming Soon')).toBeInTheDocument();
+        expect(projectsBtn).toHaveAttribute('aria-current', 'page');
       });
 
-      fireEvent.click(within(primaryNav).getByRole('button', { name: /All Tasks/i }));
+      const allTasksBtn = within(primaryNav).getByRole('button', { name: /All Tasks/i });
+      fireEvent.click(allTasksBtn);
       await waitFor(() => {
         expect(screen.getByText('Task Index')).toBeInTheDocument();
+        expect(allTasksBtn).toHaveAttribute('aria-current', 'page');
       });
 
-      fireEvent.click(within(primaryNav).getByRole('button', { name: /Focus/i }));
+      const focusBtn = within(primaryNav).getByRole('button', { name: /Focus/i });
+      fireEvent.click(focusBtn);
       await waitFor(() => {
         expect(screen.getByText('Focus Session')).toBeInTheDocument();
+        expect(focusBtn).toHaveAttribute('aria-current', 'page');
       });
 
-      fireEvent.click(within(primaryNav).getByRole('button', { name: /Analytics/i }));
+      const analyticsBtn = within(primaryNav).getByRole('button', { name: /Analytics/i });
+      fireEvent.click(analyticsBtn);
       await waitFor(() => {
         expect(screen.getByText('Progress & Insights')).toBeInTheDocument();
+        expect(analyticsBtn).toHaveAttribute('aria-current', 'page');
       });
 
       // Navigate to My Timetable (replaces old Smart Planner)
-      fireEvent.click(within(primaryNav).getByRole('button', { name: /My Timetable/i }));
+      const timetableBtn = within(primaryNav).getByRole('button', { name: /My Timetable/i });
+      fireEvent.click(timetableBtn);
       await waitFor(() => {
         expect(screen.getByText('Personal Productivity Timetable')).toBeInTheDocument();
+        expect(timetableBtn).toHaveAttribute('aria-current', 'page');
       });
 
       // Create two arbitrary custom time slots out of order (12:15-12:50 first, then 07:00-08:15)
