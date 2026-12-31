@@ -82,20 +82,45 @@ export interface CreateStudyTaskInput {
 
 export type DreamStatus = 'active' | 'achieved';
 
+export type DreamHistoryAction =
+  | 'dream_created'
+  | 'milestone_completed'
+  | 'milestone_reopened'
+  | 'dream_achieved'
+  | 'dream_reopened';
+
+export interface DreamHistoryEntry {
+  id: string;
+  dreamId: string;
+  milestoneId: string | null;
+  action: DreamHistoryAction;
+  summary: string;
+  recordedAt: string;
+}
+
 export interface DreamMilestone {
   id: string;
   dreamId: string;
   title: string;
+  description: string;
+  targetDate: string | null;
   completed: boolean;
   completedAt: string | null;
   sortOrder: number;
   createdAt: string;
 }
 
+export interface CreateDreamMilestoneInput {
+  title: string;
+  description?: string;
+  targetDate?: string | null;
+}
+
 export interface Dream {
   id: string;
   title: string;
   description: string;
+  motivation: string;
   targetDate: string | null;
   category: string;
   coverPreset: string;
@@ -105,6 +130,7 @@ export interface Dream {
   status: DreamStatus;
   achievedAt: string | null;
   milestones: DreamMilestone[];
+  history: DreamHistoryEntry[];
   createdAt: string;
   updatedAt: string;
 }
@@ -112,6 +138,7 @@ export interface Dream {
 export interface CreateDreamInput {
   title: string;
   description?: string;
+  motivation?: string;
   targetDate?: string | null;
   category?: string;
   coverPreset?: string;

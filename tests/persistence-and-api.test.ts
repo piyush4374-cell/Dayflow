@@ -388,14 +388,27 @@ describe('DAYFLOW SQLite Persistence & API Integration', () => {
       expect(movedDayTask.slotId).toBeNull();
       expect(movedDayTask.scheduledDate).toBe('2026-12-22');
 
-      // Dream Corner CRUD + milestone auto-progress
+      // Dream Corner CRUD + motivation + detailed milestone CRUD + history + auto-progress
       const dream = db1.createDream({
         title: 'Launch Dayflow v2',
+        description: 'Build an inspiring study & vision workspace.',
+        motivation: 'Help students own their daily rhythm.',
         category: 'Creative Projects',
         targetDate: '2027-03-01',
       });
-      const m1 = db1.createMilestone(dream.id, 'Design flexible timetable');
-      db1.createMilestone(dream.id, 'Ship to early users');
+      expect(dream.motivation).toBe('Help students own their daily rhythm.');
+      expect(dream.history.some((h) => h.action === 'dream_created')).toBe(true);
+
+      const m1 = db1.createMilestone(dream.id, {
+        title: 'Design flexible timetable',
+        description: 'Support arbitrary time slots',
+        targetDate: '2027-01-15',
+      });
+      const m2 = db1.createMilestone(dream.id, 'Ship to early users');
+      db1.updateMilestone(m2.id, {
+        description: 'Invite 20 beta testers',
+        targetDate: '2027-02-20',
+      });
       db1.updateMilestone(m1.id, { completed: true });
       expect(db1.getDreamById(dream.id)?.progressPercentage).toBe(50);
 
@@ -424,14 +437,19 @@ describe('DAYFLOW SQLite Persistence & API Integration', () => {
       expect(state.tasks[0].status).toBe('completed');
       expect(state.tasks[0].scheduledDate).toBe('2026-12-23');
       expect(state.dreams).toHaveLength(1);
+      expect(state.dreams[0].motivation).toBe('Help students own their daily rhythm.');
       expect(state.dreams[0].progressPercentage).toBe(50);
       expect(state.dreams[0].milestones.filter((m) => m.completed)).toHaveLength(1);
+      expect(state.dreams[0].milestones[0].targetDate).toBe('2027-01-15');
+      expect(state.dreams[0].milestones[1].description).toBe('Invite 20 beta testers');
+      expect(state.dreams[0].history.some((h) => h.action === 'milestone_completed')).toBe(true);
 
-      // Mark dream achieved and verify 100%
+      // Mark dream achieved and verify 100% + preserved history
       const achieved = db2.setDreamAchieved(dream.id, true);
       expect(achieved.status).toBe('achieved');
       expect(achieved.progressPercentage).toBe(100);
       expect(achieved.achievedAt).toBeTruthy();
+      expect(achieved.history.some((h) => h.action === 'dream_achieved')).toBe(true);
 
       // Delete task permanently leaves zero ghost entries in active sessions
       db2.deleteTask(task.id);

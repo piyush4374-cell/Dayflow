@@ -14,10 +14,13 @@ import type {
   CompletionHistoryEntry,
   CreateCustomSlotInput,
   CreateDreamInput,
+  CreateDreamMilestoneInput,
   CreateFixedCommitmentInput,
   CreateStudyTaskInput,
   CustomSlot,
   Dream,
+  DreamHistoryAction,
+  DreamHistoryEntry,
   DreamMilestone,
   DreamStatus,
   FixedCommitment,
@@ -75,6 +78,7 @@ interface DreamRow {
   id: string;
   title: string;
   description: string;
+  motivation: string;
   target_date: string | null;
   category: string;
   cover_preset: string;
@@ -91,10 +95,21 @@ interface DreamMilestoneRow {
   id: string;
   dream_id: string;
   title: string;
+  description: string;
+  target_date: string | null;
   completed: number;
   completed_at: string | null;
   sort_order: number;
   created_at: string;
+}
+
+interface DreamHistoryRow {
+  id: string;
+  dream_id: string;
+  milestone_id: string | null;
+  action: DreamHistoryAction;
+  summary: string;
+  recorded_at: string;
 }
 
 interface AvailabilityRow {
@@ -209,6 +224,8 @@ function mapMilestoneRow(row: DreamMilestoneRow): DreamMilestone {
     id: row.id,
     dreamId: row.dream_id,
     title: row.title,
+    description: row.description ?? '',
+    targetDate: row.target_date ?? null,
     completed: Boolean(row.completed),
     completedAt: row.completed_at ?? null,
     sortOrder: row.sort_order,
@@ -216,11 +233,27 @@ function mapMilestoneRow(row: DreamMilestoneRow): DreamMilestone {
   };
 }
 
-function mapDreamRow(row: DreamRow, milestones: DreamMilestone[]): Dream {
+function mapDreamHistoryRow(row: DreamHistoryRow): DreamHistoryEntry {
+  return {
+    id: row.id,
+    dreamId: row.dream_id,
+    milestoneId: row.milestone_id ?? null,
+    action: row.action,
+    summary: row.summary,
+    recordedAt: row.recorded_at,
+  };
+}
+
+function mapDreamRow(
+  row: DreamRow,
+  milestones: DreamMilestone[],
+  history: DreamHistoryEntry[]
+): Dream {
   return {
     id: row.id,
     title: row.title,
     description: row.description,
+    motivation: row.motivation ?? '',
     targetDate: row.target_date,
     category: row.category,
     coverPreset: row.cover_preset,
@@ -230,6 +263,7 @@ function mapDreamRow(row: DreamRow, milestones: DreamMilestone[]): Dream {
     status: row.status === 'achieved' ? 'achieved' : 'active',
     achievedAt: row.achieved_at ?? null,
     milestones,
+    history,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -461,7 +495,66 @@ export class PlannerDatabase {
         sort_order INTEGER NOT NULL DEFAULT 0,
         created_at TEXT NOT NULL
       );
+
+      CREATE TABLE IF NOT EXISTS dream_history (
+        id TEXT PRIMARY KEY,
+        dream_id TEXT NOT NULL REFERENCES dreams(id) ON DELETE CASCADE,
+        milestone_id TEXT,
+        action TEXT NOT NULL CHECK(action IN ('dream_created','milestone_completed','milestone_reopened','dream_achieved','dream_reopened')),
+        summary TEXT NOT NULL,
+        recorded_at TEXT NOT NULL
+      );
     `);
+
+    // Additive column upgrades on dreams & dream_milestones (preserves all existing user records)
+    const dreamCols = new Set(
+      (
+        this.db.prepare('PRAGMA table_info(dreams)').all() as unknown as Array<{ name: string }>
+      ).map((c) => c.name)
+    );
+    if (!dreamCols.has('motivation')) {
+      this.db.exec("ALTER TABLE dreams ADD COLUMN motivation TEXT NOT NULL DEFAULT '';");
+    }
+
+    const msCols = new Set(
+      (
+        this.db.prepare('PRAGMA table_info(dream_milestones)').all() as unknown as Array<{ name: string }>
+      ).map((c) => c.name)
+    );
+    if (!msCols.has('description')) {
+      this.db.exec("ALTER TABLE dream_milestones ADD COLUMN description TEXT NOT NULL DEFAULT '';");
+    }
+    if (!msCols.has('target_date')) {
+      this.db.exec('ALTER TABLE dream_milestones ADD COLUMN target_date TEXT;');
+    }
+
+    const histCountRow = this.db
+      .prepare('SELECT COUNT(*) as cnt FROM dream_history')
+      .get() as { cnt: number };
+    if (histCountRow.cnt === 0) {
+      const existingDreams = this.db.prepare('SELECT id, title, status, achieved_at, created_at FROM dreams').all() as unknown as Array<{
+        id: string;
+        title: string;
+        status: DreamStatus;
+        achieved_at: string | null;
+        created_at: string;
+      }>;
+      const insHist = this.db.prepare(
+        'INSERT INTO dream_history (id, dream_id, milestone_id, action, summary, recorded_at) VALUES (?, ?, ?, ?, ?, ?)'
+      );
+      for (const d of existingDreams) {
+        insHist.run(`dhist-${randomUUID()}`, d.id, null, 'dream_created', `Created dream "${d.title}"`, d.created_at);
+        if (d.status === 'achieved' && d.achieved_at) {
+          insHist.run(`dhist-${randomUUID()}`, d.id, null, 'dream_achieved', `Achieved dream "${d.title}"`, d.achieved_at);
+        }
+      }
+      const existingDoneMilestones = this.db
+        .prepare('SELECT id, dream_id, title, completed_at FROM dream_milestones WHERE completed = 1 AND completed_at IS NOT NULL')
+        .all() as unknown as Array<{ id: string; dream_id: string; title: string; completed_at: string }>;
+      for (const ms of existingDoneMilestones) {
+        insHist.run(`dhist-${randomUUID()}`, ms.dream_id, ms.id, 'milestone_completed', `Completed milestone "${ms.title}"`, ms.completed_at);
+      }
+    }
 
     // Additive column upgrades on existing tasks table (preserves all records)
     const taskColumns = new Set(
@@ -1282,11 +1375,14 @@ export class PlannerDatabase {
 
   listDreams(): Dream[] {
     const dreamRows = this.db
-      .prepare('SELECT * FROM dreams ORDER BY CASE status WHEN \'active\' THEN 0 ELSE 1 END, created_at DESC')
+      .prepare('SELECT * FROM dreams ORDER BY CASE status WHEN \'active\' THEN 0 ELSE 1 END, updated_at DESC, created_at DESC')
       .all() as unknown as DreamRow[];
     const milestoneRows = this.db
       .prepare('SELECT * FROM dream_milestones ORDER BY sort_order ASC, created_at ASC')
       .all() as unknown as DreamMilestoneRow[];
+    const historyRows = this.db
+      .prepare('SELECT * FROM dream_history ORDER BY recorded_at DESC')
+      .all() as unknown as DreamHistoryRow[];
 
     const byDream = new Map<string, DreamMilestone[]>();
     for (const row of milestoneRows) {
@@ -1296,7 +1392,17 @@ export class PlannerDatabase {
       byDream.set(row.dream_id, list);
     }
 
-    return dreamRows.map((d) => mapDreamRow(d, byDream.get(d.id) ?? []));
+    const histByDream = new Map<string, DreamHistoryEntry[]>();
+    for (const row of historyRows) {
+      const mapped = mapDreamHistoryRow(row);
+      const list = histByDream.get(row.dream_id) ?? [];
+      list.push(mapped);
+      histByDream.set(row.dream_id, list);
+    }
+
+    return dreamRows.map((d) =>
+      mapDreamRow(d, byDream.get(d.id) ?? [], histByDream.get(d.id) ?? [])
+    );
   }
 
   getDreamById(id: string): Dream | null {
@@ -1309,16 +1415,38 @@ export class PlannerDatabase {
         .prepare('SELECT * FROM dream_milestones WHERE dream_id = ? ORDER BY sort_order ASC, created_at ASC')
         .all(id) as unknown as DreamMilestoneRow[]
     ).map(mapMilestoneRow);
-    return mapDreamRow(row, milestones);
+    const history = (
+      this.db
+        .prepare('SELECT * FROM dream_history WHERE dream_id = ? ORDER BY recorded_at DESC')
+        .all(id) as unknown as DreamHistoryRow[]
+    ).map(mapDreamHistoryRow);
+    return mapDreamRow(row, milestones, history);
+  }
+
+  private recordDreamHistory(
+    dreamId: string,
+    milestoneId: string | null,
+    action: DreamHistoryAction,
+    summary: string,
+    recordedAt: string
+  ): void {
+    this.db
+      .prepare(
+        'INSERT INTO dream_history (id, dream_id, milestone_id, action, summary, recorded_at) VALUES (?, ?, ?, ?, ?, ?)'
+      )
+      .run(`dhist-${randomUUID()}`, dreamId, milestoneId, action, summary, recordedAt);
   }
 
   private recomputeDreamProgress(dreamId: string): void {
     const dream = this.getDreamById(dreamId);
     if (!dream) return;
-    if (dream.milestones.length === 0) return;
+    const now = new Date().toISOString();
+    if (dream.milestones.length === 0) {
+      this.db.prepare('UPDATE dreams SET updated_at = ? WHERE id = ?').run(now, dreamId);
+      return;
+    }
     const completedCount = dream.milestones.filter((m) => m.completed).length;
     const pct = Math.round((completedCount / dream.milestones.length) * 100);
-    const now = new Date().toISOString();
     this.db
       .prepare('UPDATE dreams SET progress_percentage = ?, updated_at = ? WHERE id = ?')
       .run(pct, now, dreamId);
@@ -1329,6 +1457,9 @@ export class PlannerDatabase {
     if (!title) {
       throw new Error('Dream title is required.');
     }
+    if (input.targetDate && input.targetDate.trim() && !/^\d{4}-\d{2}-\d{2}$/.test(input.targetDate.trim())) {
+      throw new Error('A valid target date (YYYY-MM-DD) is required.');
+    }
     const coverImageUrl = sanitizeCoverImageUrl(input.coverImageUrl);
     const progress = Math.max(0, Math.min(100, Math.round(Number(input.progressPercentage ?? 0))));
     const status: DreamStatus = input.status === 'achieved' ? 'achieved' : 'active';
@@ -1338,14 +1469,15 @@ export class PlannerDatabase {
     this.db
       .prepare(`
         INSERT INTO dreams (
-          id, title, description, target_date, category, cover_preset, cover_image_url,
+          id, title, description, motivation, target_date, category, cover_preset, cover_image_url,
           progress_percentage, notes, status, achieved_at, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `)
       .run(
         id,
         title,
         (input.description ?? '').trim(),
+        (input.motivation ?? '').trim(),
         input.targetDate ? input.targetDate.trim() : null,
         (input.category ?? 'Personal Growth').trim() || 'Personal Growth',
         (input.coverPreset ?? 'emerald-horizon').trim() || 'emerald-horizon',
@@ -1357,6 +1489,11 @@ export class PlannerDatabase {
         now,
         now
       );
+
+    this.recordDreamHistory(id, null, 'dream_created', `Created dream "${title}"`, now);
+    if (status === 'achieved') {
+      this.recordDreamHistory(id, null, 'dream_achieved', `Achieved dream "${title}"`, now);
+    }
 
     return this.getDreamById(id)!;
   }
@@ -1370,6 +1507,9 @@ export class PlannerDatabase {
     if (!title) {
       throw new Error('Dream title cannot be empty.');
     }
+    if (patch.targetDate && patch.targetDate.trim() && !/^\d{4}-\d{2}-\d{2}$/.test(patch.targetDate.trim())) {
+      throw new Error('A valid target date (YYYY-MM-DD) is required.');
+    }
     const coverImageUrl =
       patch.coverImageUrl !== undefined
         ? sanitizeCoverImageUrl(patch.coverImageUrl)
@@ -1379,9 +1519,11 @@ export class PlannerDatabase {
     const progress =
       status === 'achieved'
         ? 100
-        : patch.progressPercentage !== undefined
-          ? Math.max(0, Math.min(100, Math.round(Number(patch.progressPercentage))))
-          : existing.progressPercentage;
+        : existing.milestones.length > 0
+          ? existing.progressPercentage
+          : patch.progressPercentage !== undefined
+            ? Math.max(0, Math.min(100, Math.round(Number(patch.progressPercentage))))
+            : existing.progressPercentage;
 
     const now = new Date().toISOString();
     const achievedAt =
@@ -1390,7 +1532,7 @@ export class PlannerDatabase {
     this.db
       .prepare(`
         UPDATE dreams SET
-          title = ?, description = ?, target_date = ?, category = ?,
+          title = ?, description = ?, motivation = ?, target_date = ?, category = ?,
           cover_preset = ?, cover_image_url = ?, progress_percentage = ?,
           notes = ?, status = ?, achieved_at = ?, updated_at = ?
         WHERE id = ?
@@ -1398,6 +1540,7 @@ export class PlannerDatabase {
       .run(
         title,
         patch.description !== undefined ? patch.description.trim() : existing.description,
+        patch.motivation !== undefined ? patch.motivation.trim() : existing.motivation,
         patch.targetDate !== undefined ? (patch.targetDate ? patch.targetDate.trim() : null) : existing.targetDate,
         patch.category !== undefined ? patch.category.trim() || 'Personal Growth' : existing.category,
         patch.coverPreset ?? existing.coverPreset,
@@ -1435,6 +1578,14 @@ export class PlannerDatabase {
       .prepare('UPDATE dreams SET status = ?, achieved_at = ?, progress_percentage = ?, updated_at = ? WHERE id = ?')
       .run(achieved ? 'achieved' : 'active', achieved ? now : null, progress, now, id);
 
+    this.recordDreamHistory(
+      id,
+      null,
+      achieved ? 'dream_achieved' : 'dream_reopened',
+      achieved ? `Achieved dream "${existing.title}"` : `Reopened dream "${existing.title}"`,
+      now
+    );
+
     return this.getDreamById(id)!;
   }
 
@@ -1442,25 +1593,38 @@ export class PlannerDatabase {
     this.db.prepare('DELETE FROM dreams WHERE id = ?').run(id);
   }
 
-  createMilestone(dreamId: string, titleInput: string): DreamMilestone {
+  createMilestone(
+    dreamId: string,
+    titleOrInput: string | CreateDreamMilestoneInput
+  ): DreamMilestone {
     const dream = this.getDreamById(dreamId);
     if (!dream) {
       throw new Error(`Dream not found: ${dreamId}`);
     }
-    const title = titleInput.trim();
+    const inputObj: CreateDreamMilestoneInput =
+      typeof titleOrInput === 'string' ? { title: titleOrInput } : titleOrInput;
+    const title = (inputObj.title ?? '').trim();
     if (!title) {
       throw new Error('Milestone title is required.');
     }
+    const targetDate = inputObj.targetDate ? inputObj.targetDate.trim() : null;
+    if (targetDate && !/^\d{4}-\d{2}-\d{2}$/.test(targetDate)) {
+      throw new Error('A valid milestone target date (YYYY-MM-DD) is required.');
+    }
+    const description = (inputObj.description ?? '').trim();
+
     const id = `ms-${randomUUID()}`;
     const now = new Date().toISOString();
     const maxOrder = dream.milestones.reduce((max, m) => Math.max(max, m.sortOrder), -1);
 
     this.db
       .prepare(`
-        INSERT INTO dream_milestones (id, dream_id, title, completed, completed_at, sort_order, created_at)
-        VALUES (?, ?, ?, 0, NULL, ?, ?)
+        INSERT INTO dream_milestones (
+          id, dream_id, title, description, target_date, completed, completed_at, sort_order, created_at
+        )
+        VALUES (?, ?, ?, ?, ?, 0, NULL, ?, ?)
       `)
-      .run(id, dreamId, title, maxOrder + 1, now);
+      .run(id, dreamId, title, description, targetDate, maxOrder + 1, now);
 
     this.recomputeDreamProgress(dreamId);
     const row = this.db
@@ -1469,7 +1633,10 @@ export class PlannerDatabase {
     return mapMilestoneRow(row);
   }
 
-  updateMilestone(id: string, patch: { title?: string; completed?: boolean }): DreamMilestone {
+  updateMilestone(
+    id: string,
+    patch: Partial<CreateDreamMilestoneInput> & { completed?: boolean }
+  ): DreamMilestone {
     const row = this.db
       .prepare('SELECT * FROM dream_milestones WHERE id = ?')
       .get(id) as unknown as DreamMilestoneRow | undefined;
@@ -1480,13 +1647,37 @@ export class PlannerDatabase {
     if (!nextTitle) {
       throw new Error('Milestone title cannot be empty.');
     }
-    const nextCompleted = patch.completed !== undefined ? patch.completed : Boolean(row.completed);
+    const nextDescription =
+      patch.description !== undefined ? patch.description.trim() : (row.description ?? '');
+    let nextTargetDate = row.target_date ?? null;
+    if (patch.targetDate !== undefined) {
+      nextTargetDate = patch.targetDate ? patch.targetDate.trim() : null;
+      if (nextTargetDate && !/^\d{4}-\d{2}-\d{2}$/.test(nextTargetDate)) {
+        throw new Error('A valid milestone target date (YYYY-MM-DD) is required.');
+      }
+    }
+    const prevCompleted = Boolean(row.completed);
+    const nextCompleted = patch.completed !== undefined ? patch.completed : prevCompleted;
     const now = new Date().toISOString();
     const nextCompletedAt = nextCompleted ? (row.completed_at ?? now) : null;
 
     this.db
-      .prepare('UPDATE dream_milestones SET title = ?, completed = ?, completed_at = ? WHERE id = ?')
-      .run(nextTitle, nextCompleted ? 1 : 0, nextCompletedAt, id);
+      .prepare(
+        'UPDATE dream_milestones SET title = ?, description = ?, target_date = ?, completed = ?, completed_at = ? WHERE id = ?'
+      )
+      .run(nextTitle, nextDescription, nextTargetDate, nextCompleted ? 1 : 0, nextCompletedAt, id);
+
+    if (patch.completed !== undefined && patch.completed !== prevCompleted) {
+      this.recordDreamHistory(
+        row.dream_id,
+        id,
+        nextCompleted ? 'milestone_completed' : 'milestone_reopened',
+        nextCompleted
+          ? `Completed milestone "${nextTitle}"`
+          : `Reopened milestone "${nextTitle}"`,
+        now
+      );
+    }
 
     this.recomputeDreamProgress(row.dream_id);
     const updated = this.db
@@ -1501,6 +1692,14 @@ export class PlannerDatabase {
       .get(id) as unknown as DreamMilestoneRow | undefined;
     if (!row) return;
     this.db.prepare('DELETE FROM dream_milestones WHERE id = ?').run(id);
+    const dream = this.getDreamById(row.dream_id);
+    if (dream && dream.milestones.length === 0 && dream.status === 'active') {
+      const now = new Date().toISOString();
+      this.db
+        .prepare('UPDATE dreams SET progress_percentage = 0, updated_at = ? WHERE id = ?')
+        .run(now, row.dream_id);
+      return;
+    }
     this.recomputeDreamProgress(row.dream_id);
   }
 

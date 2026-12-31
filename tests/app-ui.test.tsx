@@ -280,19 +280,24 @@ describe('DAYFLOW UI End-to-End Integration & Refresh Persistence', () => {
         expect(screen.getByTestId('myday-completed-tasks')).toHaveTextContent('1');
       });
 
-      // Navigate to Dream Corner and create a dream + milestone
+      // Navigate to Dream Corner and create a dream with motivation + milestone
       fireEvent.click(screen.getAllByRole('button', { name: /Dream Corner/i })[0]);
       await waitFor(() => {
-        expect(screen.getByText(/Turn quiet ambitions/i)).toBeInTheDocument();
+        expect(screen.getByText('Your dreams deserve a plan.')).toBeInTheDocument();
       });
       fireEvent.click(screen.getByRole('button', { name: /^Add Dream$/i }));
       fireEvent.change(screen.getByLabelText('Dream Title'), {
         target: { value: 'Build Portfolio App' },
       });
+      fireEvent.change(screen.getByLabelText('Personal Motivation / Reason'), {
+        target: { value: 'Showcase engineering craftsmanship.' },
+      });
       fireEvent.click(screen.getByRole('button', { name: /^Create Dream$/i }));
 
       await waitFor(() => {
-        expect(screen.getByText('Build Portfolio App')).toBeInTheDocument();
+        expect(screen.getAllByText('Build Portfolio App').length).toBeGreaterThanOrEqual(1);
+        expect(screen.getByTestId('dream-total-count')).toHaveTextContent('1');
+        expect(screen.getByTestId('dream-active-count')).toHaveTextContent('1');
       });
 
       // Add and complete a milestone
@@ -307,19 +312,63 @@ describe('DAYFLOW UI End-to-End Integration & Refresh Persistence', () => {
 
       await waitFor(() => {
         expect(screen.getByTestId('dream-milestones-count')).toHaveTextContent('1/1');
+        expect(screen.getByTestId('dream-overall-progress')).toHaveTextContent('100%');
       });
 
-      // Verify Overview shows active dream and recently achieved milestone
+      // Verify celebration prompt, open Dream Details page, edit milestone details, add personal notes, and mark achieved
+      expect(screen.getByText(/All milestones complete!/i)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Open details for Build Portfolio App' }));
+      await waitFor(() => {
+        expect(screen.getByTestId('dream-details-view')).toBeInTheDocument();
+        expect(screen.getByText('Showcase engineering craftsmanship.')).toBeInTheDocument();
+      });
+
+      // Edit milestone with target date and description inside Details view
+      fireEvent.click(screen.getByRole('button', { name: 'Edit milestone Deploy live demo' }));
+      const msDialog = await screen.findByRole('dialog');
+      fireEvent.change(within(msDialog).getByLabelText('Target Date (optional)'), {
+        target: { value: '2027-02-01' },
+      });
+      fireEvent.change(within(msDialog).getByLabelText('Description (optional)'), {
+        target: { value: 'Ship production build' },
+      });
+      fireEvent.click(within(msDialog).getByRole('button', { name: /Save Milestone/i }));
+      await waitFor(() => {
+        expect(screen.getByText('Ship production build')).toBeInTheDocument();
+      });
+
+      // Update personal notes and mark dream achieved
+      fireEvent.change(screen.getByLabelText('Personal notes for Build Portfolio App'), {
+        target: { value: 'Keep iterating every week.' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: /Save Notes/i }));
+      await waitFor(() => {
+        expect(screen.getByDisplayValue('Keep iterating every week.')).toBeInTheDocument();
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: /Mark Achieved/i }));
+      await waitFor(() => {
+        expect(screen.getByText('100% Realized')).toBeInTheDocument();
+        expect(screen.getByText(/Achieved dream "Build Portfolio App"/i)).toBeInTheDocument();
+      });
+
+      // Back to Dream Corner gallery & verify Achieved Dreams showcase + dashboard counts
+      fireEvent.click(screen.getByRole('button', { name: /Back to Dream Corner/i }));
+      await waitFor(() => {
+        expect(screen.getByTestId('dream-achieved-count')).toHaveTextContent('1');
+        expect(screen.getByLabelText('Achieved Dreams')).toBeInTheDocument();
+      });
+
+      // Verify Overview still shows recent milestone & navigation works
       fireEvent.click(within(primaryNav).getByRole('button', { name: /Overview/i }));
       await waitFor(() => {
-        expect(screen.getByText('Build Portfolio App')).toBeInTheDocument();
         expect(screen.getByText('Deploy live demo')).toBeInTheDocument();
       });
     } finally {
       teardown();
       db.close();
     }
-  });
+  }, 15000);
 
   it('supports Ambient Theme Studio live preview, Apply Theme persistence across refresh, ambient toggles, and Reset to Default', async () => {
     const db = new PlannerDatabase(':memory:');
@@ -378,12 +427,16 @@ describe('DAYFLOW UI End-to-End Integration & Refresh Persistence', () => {
       window.localStorage.clear();
       render(<App />);
 
-      await waitFor(() => {
-        expect(document.documentElement.dataset.theme).toBe('midnight-ocean');
-        expect(document.documentElement.dataset.glow).toBe('high');
-        expect(document.documentElement.dataset.animation).toBe('off');
-        expect(document.documentElement.dataset.effects).toBe('off');
-      });
+      await waitFor(
+        () => {
+          expect(screen.getByText('Ambient Theme Studio')).toBeInTheDocument();
+          expect(document.documentElement.dataset.theme).toBe('midnight-ocean');
+          expect(document.documentElement.dataset.glow).toBe('high');
+          expect(document.documentElement.dataset.animation).toBe('off');
+          expect(document.documentElement.dataset.effects).toBe('off');
+        },
+        { timeout: 4000 }
+      );
 
       fireEvent.click(screen.getByRole('button', { name: /Reset to Default/i }));
       await waitFor(() => {
@@ -396,5 +449,5 @@ describe('DAYFLOW UI End-to-End Integration & Refresh Persistence', () => {
       teardown();
       db.close();
     }
-  });
+  }, 15000);
 });

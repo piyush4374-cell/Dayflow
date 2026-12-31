@@ -7,6 +7,7 @@ import type {
   AmbientThemeId,
   CreateCustomSlotInput,
   CreateDreamInput,
+  CreateDreamMilestoneInput,
   CreateStudyTaskInput,
   PlannerBootstrapState,
   PlanningMode,
@@ -334,15 +335,29 @@ export function App() {
     await runAction(() => plannerApi.deleteDream(id), 'Removed dream.');
   };
 
-  const handleCreateMilestone = async (dreamId: string, title: string) => {
-    await runAction(() => plannerApi.createMilestone(dreamId, title), 'Added milestone.');
+  const handleCreateMilestone = async (
+    dreamId: string,
+    input: string | CreateDreamMilestoneInput
+  ) => {
+    await runAction(() => plannerApi.createMilestone(dreamId, input), 'Added milestone.');
+  };
+
+  const handleUpdateMilestone = async (
+    milestoneId: string,
+    patch: Partial<CreateDreamMilestoneInput> & { completed?: boolean }
+  ) => {
+    await runAction(
+      () => plannerApi.updateMilestone(milestoneId, patch),
+      patch.completed === true
+        ? 'Milestone achieved!'
+        : patch.completed === false
+          ? 'Milestone reopened.'
+          : 'Updated milestone.'
+    );
   };
 
   const handleToggleMilestone = async (milestoneId: string, completed: boolean) => {
-    await runAction(
-      () => plannerApi.updateMilestone(milestoneId, { completed }),
-      completed ? 'Milestone achieved!' : 'Milestone reopened.'
-    );
+    await handleUpdateMilestone(milestoneId, { completed });
   };
 
   const handleDeleteMilestone = async (milestoneId: string) => {
@@ -499,6 +514,7 @@ export function App() {
                     onSetDreamAchieved={handleSetDreamAchieved}
                     onDeleteDream={handleDeleteDream}
                     onCreateMilestone={handleCreateMilestone}
+                    onUpdateMilestone={handleUpdateMilestone}
                     onToggleMilestone={handleToggleMilestone}
                     onDeleteMilestone={handleDeleteMilestone}
                   />

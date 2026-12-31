@@ -28,6 +28,7 @@ export function DreamFormModal({
 }: DreamFormModalProps) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [motivation, setMotivation] = useState('');
   const [targetDate, setTargetDate] = useState('');
   const [category, setCategory] = useState<string>(DREAM_CATEGORIES[0]);
   const [coverPreset, setCoverPreset] = useState<string>(DREAM_COVER_PRESETS[0].id);
@@ -46,6 +47,7 @@ export function DreamFormModal({
       const d = modal.dream;
       setTitle(d.title);
       setDescription(d.description);
+      setMotivation(d.motivation ?? '');
       setTargetDate(d.targetDate ?? '');
       setCategory(d.category);
       setCoverPreset(d.coverPreset);
@@ -55,6 +57,7 @@ export function DreamFormModal({
     } else {
       setTitle('');
       setDescription('');
+      setMotivation('');
       setTargetDate('');
       setCategory(DREAM_CATEGORIES[0]);
       setCoverPreset(DREAM_COVER_PRESETS[0].id);
@@ -96,6 +99,7 @@ export function DreamFormModal({
     const payload: CreateDreamInput = {
       title: title.trim(),
       description: description.trim(),
+      motivation: motivation.trim(),
       targetDate: targetDate || null,
       category,
       coverPreset,
@@ -194,7 +198,21 @@ export function DreamFormModal({
                   rows={2}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Describe why this dream matters and what achieving it looks like…"
+                  placeholder="Describe what achieving this dream looks like…"
+                  className="df-input w-full rounded-xl px-3 py-2 text-xs"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="dream-motivation" className="mb-1 block text-xs font-medium text-df-muted">
+                  Personal Motivation / Reason
+                </label>
+                <textarea
+                  id="dream-motivation"
+                  rows={2}
+                  value={motivation}
+                  onChange={(e) => setMotivation(e.target.value)}
+                  placeholder="Why does this dream matter deeply to you? What keeps you committed?"
                   className="df-input w-full rounded-xl px-3 py-2 text-xs"
                 />
               </div>
@@ -299,7 +317,7 @@ export function DreamFormModal({
               <div>
                 <div className="mb-1 flex items-center justify-between text-xs">
                   <label htmlFor="dream-progress" className="font-medium text-df-muted">
-                    Progress Percentage
+                    {modal.mode === 'create' ? 'Starting Progress' : 'Progress Percentage'}
                   </label>
                   <span className="font-mono font-semibold text-df-accent-text tabular-nums">
                     {progressPercentage}%

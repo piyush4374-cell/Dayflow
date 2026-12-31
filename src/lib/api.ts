@@ -1,6 +1,7 @@
 import type {
   CreateCustomSlotInput,
   CreateDreamInput,
+  CreateDreamMilestoneInput,
   CreateFixedCommitmentInput,
   CreateStudyTaskInput,
   PlannerBootstrapState,
@@ -145,17 +146,18 @@ export const plannerApi = {
 
   createMilestone(
     dreamId: string,
-    title: string
+    input: string | CreateDreamMilestoneInput
   ): Promise<{ state: PlannerBootstrapState }> {
+    const payload = typeof input === 'string' ? { title: input } : input;
     return requestJson(`/api/dreams/${encodeURIComponent(dreamId)}/milestones`, {
       method: 'POST',
-      body: JSON.stringify({ title }),
+      body: JSON.stringify(payload),
     });
   },
 
   updateMilestone(
     id: string,
-    patch: { title?: string; completed?: boolean }
+    patch: Partial<CreateDreamMilestoneInput> & { completed?: boolean }
   ): Promise<{ state: PlannerBootstrapState }> {
     return requestJson(`/api/milestones/${encodeURIComponent(id)}`, {
       method: 'PATCH',

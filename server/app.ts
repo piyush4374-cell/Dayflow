@@ -5,6 +5,7 @@ import type { PlannerDatabase } from './db';
 import type {
   CreateCustomSlotInput,
   CreateDreamInput,
+  CreateDreamMilestoneInput,
   CreateFixedCommitmentInput,
   CreateStudyTaskInput,
   PlanningMode,
@@ -182,8 +183,16 @@ export function createPlannerApp(db: PlannerDatabase, staticDir?: string) {
 
   app.post('/api/dreams/:id/milestones', (req, res) => {
     try {
-      const { title } = (req.body ?? {}) as { title?: string };
-      const milestone = db.createMilestone(req.params.id, title ?? '');
+      const body = (req.body ?? {}) as {
+        title?: string;
+        description?: string;
+        targetDate?: string | null;
+      };
+      const milestone = db.createMilestone(req.params.id, {
+        title: body.title ?? '',
+        description: body.description,
+        targetDate: body.targetDate,
+      });
       res.status(201).json({ milestone, state: db.getBootstrapState() });
     } catch (error) {
       const message = (error as Error).message;
@@ -195,7 +204,7 @@ export function createPlannerApp(db: PlannerDatabase, staticDir?: string) {
     try {
       const milestone = db.updateMilestone(
         req.params.id,
-        (req.body ?? {}) as { title?: string; completed?: boolean }
+        (req.body ?? {}) as Partial<CreateDreamMilestoneInput> & { completed?: boolean }
       );
       res.json({ milestone, state: db.getBootstrapState() });
     } catch (error) {
